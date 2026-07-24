@@ -59,7 +59,21 @@ The extension registers five tools available to the AI agent:
 | Core (project) | `<directory-name>` (tagged `core`) | Sessions + injected into system prompt |
 | Core (global) | `global` (tagged `core`) | All projects + injected into system prompt |
 
-The project collection is auto-initialized when the extension loads. The global collection is created on first use of `memory_store_global`.
+The project collection is auto-initialized when the extension loads. The global collection is created on first use of `mnemosyne add -g` or the equivalent global store tool.
+
+## Memory System (recommended)
+
+For best results, add this to your project or global agent instructions so the agent uses memory proactively from the start of each session:
+
+```markdown
+## Memory System
+
+- Use `mnemosyne search -f plain [query]` and `mnemosyne search -g -f plain [query]` to search relevant memories. Use this before making any decisions or taking any actions.
+- After significant decisions, use `mnemosyne add "memory content"` to save a concise fact you want to remember. Also do this if the user explicitly asks you to remember something. Use `mnemosyne add -g "memory content"` for cross-project preferences.
+- Delete contradicted memories with `mnemosyne delete [memory id]` after storing updated ones with `mnemosyne add ...` or `mnemosyne add -g ...`.
+- Mark critical, always-relevant context as core with `-t core`, but use it sparingly. You can also use other tags with repeated `-t` flags, such as `mnemosyne add "database is sqlite" -t core -t tech-stack`.
+- When you are done with a session, store any memories that you think are relevant to the user and the project. This will help you recall important information in future sessions.
+```
 
 ## How it works
 
@@ -86,12 +100,12 @@ Each turn (before_agent_start)
   └─► Append cached core memories to system prompt
       (provider-cached, survives compaction)
 
-Agent uses tools
+Agent uses memory commands
   │
-  ├─► memory_recall / memory_recall_global → mnemosyne search
-  ├─► memory_store / memory_store_global → mnemosyne add [--tag core]
-  │     └─► If core=true → invalidate cache (re-fetched next turn)
-  └─► memory_delete → mnemosyne delete
+  ├─► Search project/global memory → mnemosyne search / mnemosyne search -g
+  ├─► Store project/global memory → mnemosyne add / mnemosyne add -g [-t core]
+  │     └─► If core memory changes → invalidate cache (re-fetched next turn)
+  └─► Delete memory → mnemosyne delete
         └─► Invalidate cache (re-fetched next turn)
 ```
 
