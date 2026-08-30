@@ -1,129 +1,141 @@
-# pi-mnemosyne
+# pi-mnemoteca
 
-Pi extension for **local persistent memory** using [Mnemosyne](https://github.com/gandazgul/mnemosyne). Gives your AI coding agent memory that persists across sessions — entirely offline, no cloud APIs.
+Pi extension for **local persistent memory** using
+[Mnemoteca](https://github.com/gandazgul/mnemoteca). It gives your AI coding
+agent memory that persists across sessions. It is offline and does not use cloud
+APIs.
 
 ## Prerequisites
 
-Install the mnemosyne binary first:
+Install the `mnemoteca` binary first:
 
 ```bash
-# From source (requires Go 1.21+, GCC, Task)
-git clone https://github.com/gandazgul/mnemosyne.git
-cd mnemosyne
-task install
+curl -fsSL https://raw.githubusercontent.com/gandazgul/mnemoteca/main/install.sh | sh
+mnemoteca setup
 ```
 
-See the [mnemosyne README](https://github.com/gandazgul/mnemosyne#quick-start) for detailed setup instructions. On first use, mnemosyne will automatically download its ML models (~500 MB one-time).
+See the [Mnemoteca README](https://github.com/gandazgul/mnemoteca#installation)
+for detailed setup instructions. On first use, Mnemoteca downloads its ML models,
+approximately 500 MB one time.
 
-## Install
+Make sure the `mnemoteca` binary is in your `PATH`.
+
+## Installation
+
+Install from npm:
 
 ```bash
-# From npm (when published)
-pi install npm:pi-mnemosyne
-
-# From local path (for development)
-pi install ./pi-mnemosyne
+pi install npm:pi-mnemoteca
 ```
 
-## What it does
+Install from a local checkout during development:
 
-### Core Memories
-
-Core memories are tagged with `core` and **automatically injected into the system prompt** at the start of every session (and after compaction). They work like `AGENTS.md` — always-available context that the agent can reference without explicitly searching.
-
-Use core memories for:
-- Project architecture and key conventions
-- Important user preferences
-- Critical decisions that should never be forgotten
-
-**Keep core memories lean** — they're injected into every prompt and consume context tokens.
-
-### Tools
-
-The extension registers five tools available to the AI agent:
-
-| Tool | Description |
-|------|-------------|
-| `memory_recall` | Search project memory for relevant context and past decisions |
-| `memory_recall_global` | Search global memory for cross-project preferences |
-| `memory_store` | Store a project-scoped memory (optionally as `core`) |
-| `memory_store_global` | Store a cross-project memory (optionally as `core`) |
-| `memory_delete` | Delete an outdated memory by its document ID |
-
-### Memory Scoping
-
-| Scope | Collection | Persists across |
-|-------|-----------|-----------------|
-| Project | `<directory-name>` | Sessions in the same project |
-| Global | `global` | All projects |
-| Core (project) | `<directory-name>` (tagged `core`) | Sessions + injected into system prompt |
-| Core (global) | `global` (tagged `core`) | All projects + injected into system prompt |
-
-The project collection is auto-initialized when the extension loads. The global collection is created on first use of `mnemosyne add -g` or the equivalent global store tool.
-
-## Memory System (recommended)
-
-For best results, add this to your project or global agent instructions so the agent uses memory proactively from the start of each session:
-
-```markdown
-## Memory System
-
-- Use `mnemosyne search -f plain [query]` and `mnemosyne search -g -f plain [query]` to search relevant memories. Use this before making any decisions or taking any actions.
-- After significant decisions, use `mnemosyne add "memory content"` to save a concise fact you want to remember. Also do this if the user explicitly asks you to remember something. Use `mnemosyne add -g "memory content"` for cross-project preferences.
-- Delete contradicted memories with `mnemosyne delete [memory id]` after storing updated ones with `mnemosyne add ...` or `mnemosyne add -g ...`.
-- Mark critical, always-relevant context as core with `-t core`, but use it sparingly. You can also use other tags with repeated `-t` flags, such as `mnemosyne add "database is sqlite" -t core -t tech-stack`.
-- When you are done with a session, store any memories that you think are relevant to the user and the project. This will help you recall important information in future sessions.
+```bash
+pi install ./pi-mnemoteca
 ```
+
+## Upgrade from pi-mnemosyne
+
+If you already used the old Pi extension, stop Pi agents before you change
+packages.
+
+1. Migrate CLI data first if needed. Use the
+   [Mnemoteca migration guide](https://github.com/gandazgul/mnemoteca/blob/main/docs/migrate-from-mnemosyne.md).
+2. Install the new extension at the same scope where the old extension was
+   installed:
+   ```bash
+   pi install npm:pi-mnemoteca
+   ```
+3. Verify that Pi loads the new extension and that memory tools work:
+   ```bash
+   pi list
+   ```
+   Store and recall a harmless test memory if needed.
+4. Remove the old package at the matching scope:
+   ```bash
+   pi remove npm:pi-mnemosyne
+   ```
+5. Restart Pi agents.
+
+If your old installation was project-local, run the install and remove commands
+from that project. If it was user-level, use the same user-level Pi context. Do
+not keep `pi-mnemoteca` and `pi-mnemosyne` active together for normal use.
+
+Windows users must finish this replacement before restarting Pi agents. There is
+no Windows `mnemosyne` compatibility shim, alias, copied executable, or renamed
+executable.
+
+## Memory tools
+
+The agent-facing tool names stay stable. They describe memory capabilities, not
+product branding.
+
+| Tool | Purpose |
+| --- | --- |
+| `memory_recall` | Search project memory. |
+| `memory_recall_global` | Search global memory. |
+| `memory_store` | Store a project memory. Set `core=true` to tag it as core. |
+| `memory_store_global` | Store a global memory. Set `core=true` to tag it as core. |
+| `memory_delete` | Delete a memory by the numeric document ID shown in recall or list output. |
+
+Project memory uses a collection name derived from the project directory name.
+If that name is empty or `global`, the extension uses `default`.
+
+The project collection is initialized on `session_start`. The global collection
+is created on first use of `mnemoteca add -g` or the equivalent global store
+tool.
+
+## Session behavior
+
+On session start, the extension:
+
+1. Stores the project working directory.
+2. Checks for `.mnemoteca-debug`.
+3. Initializes the project collection with `mnemoteca init`.
+4. Fetches project and global core memories.
+5. Caches the core-memory block.
+
+Before each agent start, including after compaction, the extension appends the
+cached core-memory block and memory-use guidance to the system prompt. Project
+core memories appear before global core memories. If one core-memory query
+fails, the other can still appear.
+
+A non-core store does not invalidate the core cache. A core store and any delete
+operation invalidate it, because the core-tag state can change.
+
+## Debug files
+
+Create `.mnemoteca-debug` in the project directory before session start to enable
+debug output. The extension writes:
+
+- `.mnemoteca-debug.log`
+- `.mnemoteca-debug-prompt.txt`
+
+Debug writes are best effort and do not stop agent execution.
+
+## Commands taught to the agent
+
+- Use `mnemoteca search -f plain [query]` and `mnemoteca search -g -f plain [query]` to search relevant memories.
+- After significant decisions, use `mnemoteca add "memory content"` to save a concise fact. Use `mnemoteca add -g "memory content"` for cross-project preferences.
+- Delete contradicted memories with `mnemoteca delete [memory id]` after storing the updated memory.
+- Mark critical, always-relevant context as core with `-t core`. You can use repeated tags, such as `mnemoteca add "database is sqlite" -t core -t tech-stack`.
 
 ## How it works
 
-Mnemosyne is a local document store with hybrid search:
-- **Full-text search** (SQLite FTS5, BM25 ranking)
-- **Vector search** (sqlite-vec, cosine similarity with snowflake-arctic-embed-m-v1.5)
-- **Reciprocal Rank Fusion** combines both for best results
+```text
+session_start
+  ├─ save cwd and derive project collection
+  ├─ mnemoteca init
+  └─ fetch project and global core memories
 
-All ML inference runs locally via ONNX Runtime. Your memories never leave your machine.
+before_agent_start
+  └─ append cached core memories and guidance
 
-### Architecture
-
-```
-Session start
-  │
-  ├─► Auto-init project collection (mnemosyne init)
-  └─► Fetch core memories (local + global, tagged "core")
-      │
-      ▼
-  Cached in memory
-      │
-Each turn (before_agent_start)
-  │
-  └─► Append cached core memories to system prompt
-      (provider-cached, survives compaction)
-
-Agent uses memory commands
-  │
-  ├─► Search project/global memory → mnemosyne search / mnemosyne search -g
-  ├─► Store project/global memory → mnemosyne add / mnemosyne add -g [-t core]
-  │     └─► If core memory changes → invalidate cache (re-fetched next turn)
-  └─► Delete memory → mnemosyne delete
-        └─► Invalidate cache (re-fetched next turn)
+memory tools
+  ├─ mnemoteca search
+  ├─ mnemoteca add [-t core]
+  └─ mnemoteca delete
 ```
 
-## Development
-
-```bash
-# Link locally for development
-pi install ./pi-mnemosyne
-
-# Check it's installed
-pi list
-
-# Start pi — the extension loads automatically
-pi
-```
-
-The extension uses TypeScript with pi's built-in jiti loader — no build step required.
-
-## License
-
-MIT
+The extension calls the `mnemoteca` executable with argument arrays. It does not
+own data storage, select databases, or run migrations.

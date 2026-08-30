@@ -1,4 +1,4 @@
-name: pi-mnemosyne
+name: pi-mnemoteca
 
 on:
   release:
@@ -13,6 +13,9 @@ jobs:
         with:
           node-version: 24
           registry-url: https://registry.npmjs.org/
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run test
       - run: npm publish
         env:
           NODE_AUTH_TOKEN: ${{secrets.NPM_TOKEN}}

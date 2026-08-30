@@ -1,7 +1,7 @@
 /**
- * pi-mnemosyne — Local persistent memory for the pi AI agent.
+ * pi-mnemoteca — Local persistent memory for the pi AI agent.
  *
- * Gives the agent memory that persists across sessions using Mnemosyne,
+ * Gives the agent memory that persists across sessions using Mnemoteca,
  * a local document store with hybrid search (BM25 + vector similarity).
  * All ML inference runs locally via ONNX Runtime. No cloud APIs required.
  *
@@ -18,7 +18,7 @@ import * as fs from "node:fs";
 import type {ExtensionAPI} from "@mariozechner/pi-coding-agent";
 import {Type} from "@sinclair/typebox";
 
-export default function mnemosyneExtension(pi: ExtensionAPI): void {
+export default function mnemotecaExtension(pi: ExtensionAPI): void {
 	let projectName = "";
 	let projectCwd = "";
 
@@ -32,7 +32,7 @@ export default function mnemosyneExtension(pi: ExtensionAPI): void {
 		debugLog.push(line);
 		if (debugEnabled) {
 			try {
-				const debugPath = path.join(projectCwd || ".", ".mnemosyne-debug.log");
+				const debugPath = path.join(projectCwd || ".", ".mnemoteca-debug.log");
 				fs.appendFileSync(debugPath, line + "\n", "utf-8");
 			} catch { /* best effort */ }
 		}
@@ -42,7 +42,7 @@ export default function mnemosyneExtension(pi: ExtensionAPI): void {
 		if (!debugEnabled) return;
 		try {
 			const debugInfo = [
-				"=== Mnemosyne Debug Info ===",
+				"=== Mnemoteca Debug Info ===",
 				`Timestamp: ${new Date().toISOString()}`,
 				`Project Name: ${projectName}`,
 				`Project CWD: ${projectCwd}`,
@@ -55,7 +55,7 @@ export default function mnemosyneExtension(pi: ExtensionAPI): void {
 				fullPrompt,
 			].join("\n");
 			fs.writeFileSync(
-				path.join(projectCwd, ".mnemosyne-debug-prompt.txt"),
+				path.join(projectCwd, ".mnemoteca-debug-prompt.txt"),
 				debugInfo,
 				"utf-8",
 			);
@@ -66,26 +66,26 @@ export default function mnemosyneExtension(pi: ExtensionAPI): void {
 	let cachedCoreBlock = "";
 	let cacheValid = false;
 
-	// ── Helper: execute mnemosyne CLI ─────────────────────────────────
+	// ── Helper: execute Mnemoteca CLI ─────────────────────────────────
 
-	async function mnemosyne(...args: string[]): Promise<string> {
-		debug(`exec: mnemosyne ${args.join(" ")}`);
+	async function mnemoteca(...args: string[]): Promise<string> {
+		debug(`exec: mnemoteca ${args.join(" ")}`);
 		try {
-			const result = await pi.exec("mnemosyne", args, { cwd: projectCwd });
+			const result = await pi.exec("mnemoteca", args, { cwd: projectCwd });
 			debug(`exec result: code=${result.code} stdout=${result.stdout.length}bytes stderr=${result.stderr.length}bytes`);
 
 			if (result.code !== 0) {
-				const errMsg = result.stderr.trim() || `mnemosyne ${args[0]} failed (exit ${result.code})`;
+				const errMsg = result.stderr.trim() || `mnemoteca ${args[0]} failed (exit ${result.code})`;
 				// Exit code 127 = command not found in shell
 				if (result.code === 127 || errMsg.includes("not found") || errMsg.includes("ENOENT") || errMsg.includes("No such file")) {
-					debug(`ERROR: mnemosyne binary not found`);
-					return "Error: mnemosyne binary not found. Install it: https://github.com/gandazgul/mnemosyne#quick-start";
+					debug(`ERROR: mnemoteca binary not found`);
+					return "Error: mnemoteca binary not found. Install it: https://github.com/gandazgul/mnemoteca#quick-start";
 				}
 				debug(`ERROR: ${errMsg}`);
 				throw new Error(errMsg);
 			}
 
-			// mnemosyne writes output to stderr, use whichever has content
+			// Mnemoteca writes output to stderr, use whichever has content
 			return result.stdout || result.stderr;
 		} catch (e: unknown) {
 			const msg = e instanceof Error ? e.message : String(e);
@@ -95,7 +95,7 @@ export default function mnemosyneExtension(pi: ExtensionAPI): void {
 				msg.includes("ENOENT") ||
 				msg.includes("No such file")
 			) {
-				return "Error: mnemosyne binary not found. Install it: https://github.com/gandazgul/mnemosyne#quick-start";
+				return "Error: mnemoteca binary not found. Install it: https://github.com/gandazgul/mnemoteca#quick-start";
 			}
 			throw e;
 		}
@@ -109,7 +109,7 @@ export default function mnemosyneExtension(pi: ExtensionAPI): void {
 
 		// Fetch project core memories
 		try {
-			const localCore = await mnemosyne(
+			const localCore = await mnemoteca(
 				"list", "--name", projectName, "--tag", "core", "--format", "plain",
 			);
 			const trimmed = localCore.trim();
@@ -123,7 +123,7 @@ export default function mnemosyneExtension(pi: ExtensionAPI): void {
 
 		// Fetch global core memories
 		try {
-			const globalCore = await mnemosyne(
+			const globalCore = await mnemoteca(
 				"list", "--global", "--tag", "core", "--format", "plain",
 			);
 			const trimmed = globalCore.trim();
@@ -169,10 +169,10 @@ When to use memory:
 
 		// Check for debug flag file
 		try {
-			fs.accessSync(path.join(projectCwd, ".mnemosyne-debug"));
+			fs.accessSync(path.join(projectCwd, ".mnemoteca-debug"));
 			debugEnabled = true;
 			// Clear previous debug log file
-			try { fs.writeFileSync(path.join(projectCwd, ".mnemosyne-debug.log"), "", "utf-8"); } catch { /* ok */ }
+			try { fs.writeFileSync(path.join(projectCwd, ".mnemoteca-debug.log"), "", "utf-8"); } catch { /* ok */ }
 		} catch {
 			debugEnabled = false;
 		}
@@ -187,7 +187,7 @@ When to use memory:
 
 		// Auto-init the project collection (idempotent)
 		try {
-			await mnemosyne("init", "--name", projectName);
+			await mnemoteca("init", "--name", projectName);
 		} catch (e) {
 			debug(`init error: ${e instanceof Error ? e.message : String(e)}`);
 		}
@@ -228,11 +228,12 @@ When to use memory:
 		async execute(_toolCallId, params) {
 			// Quote the query to prevent SQLite FTS errors with hyphens and special characters
 			const safeQuery = `"${params.query.replaceAll('"', '""')}"`;
-			const result = await mnemosyne(
+			const result = await mnemoteca(
 				"search", "--name", projectName, "--format", "plain", safeQuery,
 			);
 			return {
 				content: [{ type: "text", text: result.trim() || "No memories found." }],
+				details: undefined,
 			};
 		},
 	});
@@ -249,11 +250,12 @@ When to use memory:
 
 		async execute(_toolCallId, params) {
 			const safeQuery = `"${params.query.replaceAll('"', '""')}"`;
-			const result = await mnemosyne(
+			const result = await mnemoteca(
 				"search", "--global", "--format", "plain", safeQuery,
 			);
 			return {
 				content: [{ type: "text", text: result.trim() || "No global memories found." }],
+				details: undefined,
 			};
 		},
 	});
@@ -282,7 +284,7 @@ When to use memory:
 			}
 			args.push(params.content);
 
-			const result = await mnemosyne(...args);
+			const result = await mnemoteca(...args);
 
 			if (params.core) {
 				invalidateCache();
@@ -290,6 +292,7 @@ When to use memory:
 
 			return {
 				content: [{ type: "text", text: result.trim() }],
+				details: undefined,
 			};
 		},
 	});
@@ -310,7 +313,7 @@ When to use memory:
 		async execute(_toolCallId, params) {
 			// Ensure the global collection exists
 			try {
-				await mnemosyne("init", "--global");
+				await mnemoteca("init", "--global");
 			} catch {
 				// Already exists — fine
 			}
@@ -321,7 +324,7 @@ When to use memory:
 			}
 			args.push(params.content);
 
-			const result = await mnemosyne(...args);
+			const result = await mnemoteca(...args);
 
 			if (params.core) {
 				invalidateCache();
@@ -329,6 +332,7 @@ When to use memory:
 
 			return {
 				content: [{ type: "text", text: result.trim() }],
+				details: undefined,
 			};
 		},
 	});
@@ -348,13 +352,14 @@ When to use memory:
 		}),
 
 		async execute(_toolCallId, params) {
-			const result = await mnemosyne("delete", String(params.id));
+			const result = await mnemoteca("delete", String(params.id));
 
 			// Invalidate cache since we don't know if the deleted memory was core
 			invalidateCache();
 
 			return {
 				content: [{ type: "text", text: result.trim() }],
+				details: undefined,
 			};
 		},
 	});

@@ -1,18 +1,17 @@
 {
-  "name": "pi-mnemosyne",
-  "version": "0.2.0",
+  "name": "pi-mnemoteca",
+  "version": "0.3.0",
   "type": "module",
-  "description": "Pi extension for local persistent memory using Mnemosyne — offline semantic search, no cloud required",
+  "description": "Pi extension for local persistent memory using Mnemoteca — offline semantic search, no cloud required",
   "author": "gandazgul",
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/gandazgul/mnemosyne.git",
-    "directory": "pi-mnemosyne"
+    "url": "git+https://github.com/gandazgul/pi-mnemoteca.git"
   },
   "keywords": [
     "pi-package",
-    "mnemosyne",
+    "mnemoteca",
     "memory",
     "local",
     "offline",
@@ -33,6 +32,12 @@
     "@mariozechner/pi-coding-agent": ">=0.53.0"
   },
   "devDependencies": {
-    "@types/node": "^25.5.2"
+    "@types/node": "^25.5.2",
+    "typescript": "^5.9.3",
+    "tsx": "^4.20.6"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "tsc --noEmit -p tsconfig.test.json && tsx index.test.ts"
   }
 }
