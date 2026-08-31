@@ -1,8 +1,15 @@
+# Publish pi-mnemoteca to npm from a GitHub release.
+# npm trusted publishing must be configured on npmjs.com for this repository and workflow file.
+
 name: pi-mnemoteca
 
 on:
   release:
     types: [created]
+
+permissions:
+  contents: read
+  id-token: write
 
 jobs:
   publish-npm:
@@ -15,7 +22,21 @@ jobs:
           registry-url: https://registry.npmjs.org/
       - run: npm ci
       - run: npm run typecheck
-      - run: npm run test
-      - run: npm publish
-        env:
-          NODE_AUTH_TOKEN: ${{secrets.NPM_TOKEN}}
+      - run: npm test
+      - name: Read package metadata
+        id: package
+        run: |
+          echo "name=$(node -p "require('./package.json').name")" >> "$GITHUB_OUTPUT"
+          echo "version=$(node -p "require('./package.json').version")" >> "$GITHUB_OUTPUT"
+      - name: Check npm version
+        id: npm
+        run: |
+          if npm view "${{ steps.package.outputs.name }}@${{ steps.package.outputs.version }}" version >/dev/null 2>&1; then
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+            echo "${{ steps.package.outputs.name }}@${{ steps.package.outputs.version }} is already published; skipping npm publish."
+          else
+            echo "exists=false" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Publish to npm
+        if: steps.npm.outputs.exists != 'true'
+        run: npm publish --provenance --access public
