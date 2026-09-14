@@ -179,6 +179,11 @@ jobs:
           CGO_CFLAGS: "-I/mingw64/include"
           CGO_LDFLAGS: "-L/mingw64/lib"
 
+      - name: Test Windows startup outside MSYS2
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: ./scripts/windows-smoke.ps1 -BinaryPath ./${{ matrix.artifact }} -ExpectedVersion dev
+
       - name: Upload Artifact
         uses: actions/upload-artifact@v4
         with:

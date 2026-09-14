@@ -117,6 +117,9 @@ jobs:
   windows-release:
     needs: goreleaser
     runs-on: windows-latest
+    permissions:
+      contents: write
+      id-token: write
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -149,7 +152,6 @@ jobs:
           VERSION="${GITHUB_REF_NAME#v}"
           COMMIT="$(git rev-parse --short HEAD)"
           DATE="$(date -u '+%Y-%m-%dT%H:%M:%SZ')"
-          ASSET="mnemoteca_${VERSION}_windows_amd64.zip"
 
           go build -tags sqlite_fts5 \
             -ldflags "-w -X github.com/gandazgul/mnemoteca/cmd.Version=${VERSION} -X github.com/gandazgul/mnemoteca/cmd.Commit=${COMMIT} -X github.com/gandazgul/mnemoteca/cmd.Date=${DATE} -X github.com/gandazgul/mnemoteca/cmd.Release=true" \
@@ -163,18 +165,72 @@ jobs:
             exit 1
           fi
 
-          zip "${ASSET}" mnemoteca.exe
-          unzip -l "${ASSET}" | grep 'mnemosyne.exe' && exit 1 || true
-          count="$(unzip -Z1 "${ASSET}" | sed 's#^.*/##' | grep -Ec '^mnemoteca.exe$')"
-          test "$count" = "1"
         env:
           CGO_ENABLED: "1"
           CC: gcc
           CGO_CFLAGS: "-I/mingw64/include"
           CGO_LDFLAGS: "-L/mingw64/lib"
 
+      # Signing happens before packaging and hashing. Once enabled, any signing
+      # or verification failure fails the job; never fall back to unsigned output.
+      - name: Azure signing login
+        if: vars.WINDOWS_SIGNING_ENABLED == 'true'
+        uses: azure/login@a641126d1b8aa4d1fa005f4f92df94a3a4c4c906 # v3
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Sign Windows executable
+        if: vars.WINDOWS_SIGNING_ENABLED == 'true'
+        uses: azure/artifact-signing-action@c7ab2a863ab5f9a846ddb8265964877ef296ee82 # v2
+        with:
+          endpoint: ${{ vars.WINDOWS_SIGNING_ENDPOINT }}
+          signing-account-name: ${{ vars.WINDOWS_SIGNING_ACCOUNT }}
+          certificate-profile-name: ${{ vars.WINDOWS_SIGNING_PROFILE }}
+          files: ${{ github.workspace }}\mnemoteca.exe
+          file-digest: SHA256
+          timestamp-rfc3161: http://timestamp.acs.microsoft.com
+          timestamp-digest: SHA256
+
+      - name: Verify Windows signature
+        shell: pwsh
+        env:
+          SIGNING_ENABLED: ${{ vars.WINDOWS_SIGNING_ENABLED }}
+        run: |
+          $signature = Get-AuthenticodeSignature -LiteralPath .\mnemoteca.exe
+          if ($env:SIGNING_ENABLED -eq 'true') {
+            if ($signature.Status -ne 'Valid' -or -not $signature.TimeStamperCertificate) {
+              throw "Expected a valid timestamped Authenticode signature; got $($signature.Status)"
+            }
+          } else {
+            Write-Warning 'Unsigned Windows release: restricted devices may require administrator approval. See docs/windows.md.'
+          }
+          "Windows Authenticode status: $($signature.Status)" >> $env:GITHUB_STEP_SUMMARY
+
+      - name: Package Windows release
+        shell: msys2 {0}
+        run: |
+          VERSION="${GITHUB_REF_NAME#v}"
+          ASSET="mnemoteca_${VERSION}_windows_amd64.zip"
+          zip "${ASSET}" mnemoteca.exe LICENSE README.md docs/windows.md
+          unzip -l "${ASSET}" | grep 'mnemosyne.exe' && exit 1 || true
+          count="$(unzip -Z1 "${ASSET}" | sed 's#^.*/##' | grep -Ec '^mnemoteca.exe$')"
+          test "$count" = "1"
+          sha256sum mnemoteca.exe "${ASSET}" > "${ASSET}.sha256"
+
+      - name: Test extracted Windows release outside MSYS2
+        shell: pwsh
+        run: |
+          $archive = "mnemoteca_$($env:GITHUB_REF_NAME.TrimStart('v'))_windows_amd64.zip"
+          $extract = Join-Path $env:RUNNER_TEMP 'mnemoteca-release-extracted'
+          Expand-Archive -LiteralPath $archive -DestinationPath $extract
+          ./scripts/windows-smoke.ps1 -BinaryPath "$extract\mnemoteca.exe" -ExpectedVersion $env:GITHUB_REF_NAME.TrimStart('v')
+
       - name: Upload Windows Release Asset
         shell: pwsh
-        run: gh release upload "${env:GITHUB_REF_NAME}" "mnemoteca_$($env:GITHUB_REF_NAME.TrimStart('v'))_windows_amd64.zip" --clobber
+        run: |
+          $archive = "mnemoteca_$($env:GITHUB_REF_NAME.TrimStart('v'))_windows_amd64.zip"
+          gh release upload "${env:GITHUB_REF_NAME}" $archive "$archive.sha256" --clobber
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

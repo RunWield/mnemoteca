@@ -78,6 +78,13 @@ mnemoteca.exe setup
 The POSIX `install.sh` migration prompts and compatibility symlink do not apply
 on Windows. See the migration guide before you replace an old installation.
 
+Mnemoteca runs without administrator privileges, but restricted Windows devices
+must trust the executable and ONNX Runtime DLL. If PowerShell reports that the
+operation was canceled before Mnemoteca starts, see the
+[Windows startup and offline provisioning guide](docs/windows.md). It covers
+security-event diagnostics, administrator approval, and staging models without
+outbound access. Releases are unsigned unless release signing is configured.
+
 ### Migrating from Mnemosyne
 
 Use [Migrate from Mnemosyne](docs/migrate-from-mnemosyne.md) before you remove
