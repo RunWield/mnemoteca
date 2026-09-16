@@ -90,8 +90,8 @@ jobs:
           DATE="$(date -u '+%Y-%m-%dT%H:%M:%SZ')"
           ASSET="mnemoteca_${VERSION}_linux_${{ matrix.arch }}.tar.gz"
 
-          go build -tags sqlite_fts5 \
-            -ldflags "-w -X github.com/gandazgul/mnemoteca/cmd.Version=${VERSION} -X github.com/gandazgul/mnemoteca/cmd.Commit=${COMMIT} -X github.com/gandazgul/mnemoteca/cmd.Date=${DATE} -X github.com/gandazgul/mnemoteca/cmd.Release=true" \
+          go build -trimpath -tags sqlite_fts5 \
+            -ldflags "-s -w -X github.com/gandazgul/mnemoteca/cmd.Version=${VERSION} -X github.com/gandazgul/mnemoteca/cmd.Commit=${COMMIT} -X github.com/gandazgul/mnemoteca/cmd.Date=${DATE} -X github.com/gandazgul/mnemoteca/cmd.Release=true" \
             -o mnemoteca .
 
           actual="$(./mnemoteca version | sed -n '1p')"
@@ -131,20 +131,21 @@ jobs:
         with:
           go-version-file: 'go.mod'
 
-      - name: Set up MSYS2/MinGW
+      - name: Set up MSYS2/UCRT64
         uses: msys2/setup-msys2@v2
         with:
-          msystem: MINGW64
+          msystem: UCRT64
           update: true
           path-type: inherit
-          install: mingw-w64-x86_64-gcc mingw-w64-x86_64-sqlite3 zip unzip
+          install: mingw-w64-ucrt-x86_64-gcc mingw-w64-ucrt-x86_64-sqlite3 zip unzip
 
       - name: Verify Windows CGO Dependencies
         shell: msys2 {0}
         run: |
           command -v gcc
-          test -f /mingw64/include/sqlite3.h
-          test -f /mingw64/lib/libsqlite3.dll.a
+          gcc --version
+          test -f /ucrt64/include/sqlite3.h
+          test -f /ucrt64/lib/libsqlite3.dll.a
 
       - name: Build Windows Release Binary
         shell: msys2 {0}
@@ -153,8 +154,8 @@ jobs:
           COMMIT="$(git rev-parse --short HEAD)"
           DATE="$(date -u '+%Y-%m-%dT%H:%M:%SZ')"
 
-          go build -tags sqlite_fts5 \
-            -ldflags "-w -X github.com/gandazgul/mnemoteca/cmd.Version=${VERSION} -X github.com/gandazgul/mnemoteca/cmd.Commit=${COMMIT} -X github.com/gandazgul/mnemoteca/cmd.Date=${DATE} -X github.com/gandazgul/mnemoteca/cmd.Release=true" \
+          go build -trimpath -tags sqlite_fts5 \
+            -ldflags "-s -w -extldflags=-static -X github.com/gandazgul/mnemoteca/cmd.Version=${VERSION} -X github.com/gandazgul/mnemoteca/cmd.Commit=${COMMIT} -X github.com/gandazgul/mnemoteca/cmd.Date=${DATE} -X github.com/gandazgul/mnemoteca/cmd.Release=true" \
             -o mnemoteca.exe .
 
           actual="$(./mnemoteca.exe version | sed -n '1p')"
@@ -168,8 +169,8 @@ jobs:
         env:
           CGO_ENABLED: "1"
           CC: gcc
-          CGO_CFLAGS: "-I/mingw64/include"
-          CGO_LDFLAGS: "-L/mingw64/lib"
+          CGO_CFLAGS: "-I/ucrt64/include"
+          CGO_LDFLAGS: "-L/ucrt64/lib"
 
       # Signing happens before packaging and hashing. Once enabled, any signing
       # or verification failure fails the job; never fall back to unsigned output.
@@ -234,3 +235,38 @@ jobs:
           gh release upload "${env:GITHUB_REF_NAME}" $archive "$archive.sha256" --clobber
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  publish:
+    needs: [goreleaser, linux-release, windows-release]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Download and checksum every release archive
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release download "$GITHUB_REF_NAME" --dir release-assets \
+            --pattern '*.tar.gz' --pattern '*.zip' --pattern '*.zip.sha256'
+          bash scripts/release-checksums.sh "$GITHUB_REF_NAME" release-assets
+          cd release-assets
+          sha256sum --check checksums.txt
+          # Verify the Windows binary and ZIP against their build-time hashes.
+          unzip -p "mnemoteca_${GITHUB_REF_NAME#v}_windows_amd64.zip" mnemoteca.exe > mnemoteca.exe
+          sha256sum --check "mnemoteca_${GITHUB_REF_NAME#v}_windows_amd64.zip.sha256"
+
+      - name: Publish complete release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          awk -v heading="## $GITHUB_REF_NAME " '
+            index($0, heading) == 1 { printing = 1; next }
+            printing && /^## / { exit }
+            printing { print }
+          ' CHANGELOG.md > release-notes.md
+          if ! grep -q '[^[:space:]]' release-notes.md; then
+            echo "Missing CHANGELOG entry for $GITHUB_REF_NAME" >&2
+            exit 1
+          fi
+          gh release upload "$GITHUB_REF_NAME" release-assets/checksums.txt --clobber
+          gh release edit "$GITHUB_REF_NAME" --notes-file release-notes.md --draft=false --latest

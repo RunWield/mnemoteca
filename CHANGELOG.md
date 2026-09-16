@@ -14,6 +14,32 @@
   installer now installs `mnemoteca` and owns the guided Mnemosyne export/import
   transition.
 
+## v0.3.3 (2026-09-16)
+
+### Fixed
+
+- Publish a complete `checksums.txt` covering all five macOS, Linux, and Windows
+  archives. This fixes Linux installer failures caused by missing checksums.
+- Keep releases in draft until every platform build, archive check, and combined
+  checksum manifest succeeds, so `latest` never points at a partial release.
+
+### Changed
+
+- Build with Go 1.26.8 instead of 1.26.0.
+- Replace the deprecated Windows MINGW64 toolchain with UCRT64 and explicitly
+  statically link native compiler support libraries. Windows system DLLs and
+  the separately provisioned ONNX Runtime remain runtime dependencies.
+- Use `-trimpath` and `-s -w` consistently for published executables.
+- Run Windows Go tests in CI, with portable home/data-directory and invalid-path
+  fixtures, in addition to the extracted-binary startup and SQLite smoke test.
+- Expand Windows troubleshooting guidance for Defender ASR reputation blocks.
+
+These build and packaging changes are not a confirmed fix for Defender ASR rule
+`01443614-cd74-433a-b99e-2ecdc07bfc25`. Windows releases remain unsigned unless
+maintainers configure signing; acceptance on managed devices requires a retry
+under the device's existing policy. `version` and `--help` do not require ONNX
+Runtime or models.
+
 ## v0.2.3 (2026-06-23)
 
 Historical entries below refer to the product name, paths, and repository links

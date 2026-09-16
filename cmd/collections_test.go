@@ -68,7 +68,7 @@ func TestCollectionsCmd_WithData(t *testing.T) {
 }
 
 func TestCollectionsCmd_InvalidDBPath(t *testing.T) {
-	t.Setenv("MNEMOTECA_DB_PATH", "/this/path/should/not/exist/or/be/writable/db.sqlite")
+	t.Setenv("MNEMOTECA_DB_PATH", invalidDBPath(t))
 
 	outBuf := new(bytes.Buffer)
 	rootCmd.SetOut(outBuf)

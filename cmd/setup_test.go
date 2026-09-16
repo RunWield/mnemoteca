@@ -14,6 +14,7 @@ import (
 func TestSetupCmd_AlreadyReady(t *testing.T) {
 	tmpDir := t.TempDir()
 	t.Setenv("XDG_DATA_HOME", tmpDir)
+	t.Setenv("LOCALAPPDATA", tmpDir)
 
 	mnemoDir := filepath.Join(tmpDir, "mnemoteca")
 
@@ -57,6 +58,7 @@ func TestSetupCmd_AlreadyReady(t *testing.T) {
 func TestSetupCmd_NotReady_FailsToDownload(t *testing.T) {
 	tmpDir := t.TempDir()
 	t.Setenv("XDG_DATA_HOME", tmpDir)
+	t.Setenv("LOCALAPPDATA", tmpDir)
 
 	oldStdout := os.Stdout
 	r, w, _ := os.Pipe()
@@ -80,6 +82,7 @@ func TestSetupCmd_NotReady_FailsToDownload(t *testing.T) {
 func TestSetupCmdAlreadyReadyLeavesLegacyMnemosyneSentinelsUnchanged(t *testing.T) {
 	tmpDir := t.TempDir()
 	t.Setenv("XDG_DATA_HOME", tmpDir)
+	t.Setenv("LOCALAPPDATA", tmpDir)
 
 	mnemotecaDir := filepath.Join(tmpDir, "mnemoteca")
 	legacyDir := filepath.Join(tmpDir, "mnemosyne")

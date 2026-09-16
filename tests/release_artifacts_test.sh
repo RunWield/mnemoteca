@@ -82,4 +82,20 @@ unzip -q "$work/mnemoteca_1.2.3_windows_amd64.zip" -d "$windows_extract"
 actual="$($windows_extract/mnemoteca.exe version | sed -n '1p')"
 [ "$actual" = "mnemoteca 1.2.3 (windows/amd64)" ] || fail "windows version output = $actual"
 
+# Exercise the real publication script, including the missing-archive failure
+# that previously left the Linux installer without an expected checksum.
+bash scripts/release-checksums.sh v1.2.3 "$work"
+[ "$(wc -l < "$work/checksums.txt" | tr -d ' ')" = 5 ] || fail "expected all five platform checksums"
+if command -v sha256sum >/dev/null 2>&1; then
+  (cd "$work" && sha256sum --check checksums.txt)
+else
+  (cd "$work" && shasum -a 256 --check checksums.txt)
+fi
+cp "$work/checksums.txt" "$work/complete-checksums.txt"
+rm "$work/mnemoteca_1.2.3_linux_arm64.tar.gz"
+if bash scripts/release-checksums.sh 1.2.3 "$work" 2>/dev/null; then
+  fail "checksum generation accepted a missing Linux archive"
+fi
+cmp "$work/checksums.txt" "$work/complete-checksums.txt" || fail "failed generation replaced the manifest"
+
 echo "release_artifacts_test.sh: release contracts passed"

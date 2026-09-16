@@ -61,14 +61,14 @@ jobs:
           go-version-file: 'go.mod'
           cache: true
 
-      - name: Set up MSYS2/MinGW
+      - name: Set up MSYS2/UCRT64
         if: runner.os == 'Windows'
         uses: msys2/setup-msys2@v2
         with:
-          msystem: MINGW64
+          msystem: UCRT64
           update: true
           path-type: inherit
-          install: mingw-w64-x86_64-gcc mingw-w64-x86_64-sqlite3
+          install: mingw-w64-ucrt-x86_64-gcc mingw-w64-ucrt-x86_64-sqlite3
 
       - name: Set up Python
         if: runner.os != 'Windows'
@@ -135,18 +135,20 @@ jobs:
         shell: msys2 {0}
         run: |
           command -v gcc
-          test -f /mingw64/include/sqlite3.h
-          test -f /mingw64/lib/libsqlite3.dll.a
+          gcc --version
+          test -f /ucrt64/include/sqlite3.h
+          test -f /ucrt64/lib/libsqlite3.dll.a
 
-      - name: Compile Windows Tests
+      # Full CLI inference integration tests run on macOS/Linux with models.
+      - name: Run Windows command and internal package tests
         if: runner.os == 'Windows'
         shell: msys2 {0}
-        run: go test -run '^$' -tags sqlite_fts5 ./...
+        run: go test -tags sqlite_fts5 ./cmd/... ./internal/...
         env:
           CGO_ENABLED: "1"
           CC: gcc
-          CGO_CFLAGS: "-I/mingw64/include"
-          CGO_LDFLAGS: "-L/mingw64/lib"
+          CGO_CFLAGS: "-I/ucrt64/include"
+          CGO_LDFLAGS: "-L/ucrt64/lib"
 
       - name: Build Dev Binary
         if: runner.os != 'Windows'
@@ -165,7 +167,7 @@ jobs:
         if: runner.os == 'Windows'
         shell: msys2 {0}
         run: |
-          go build -tags sqlite_fts5 -o ${{ matrix.artifact }} .
+          go build -trimpath -tags sqlite_fts5 -ldflags "-s -w -extldflags=-static" -o ${{ matrix.artifact }} .
           first_line="$(./${{ matrix.artifact }} version | sed -n '1p')"
           expected="mnemoteca dev (windows/amd64)"
           if [ "$first_line" != "$expected" ]; then
@@ -176,8 +178,8 @@ jobs:
         env:
           CGO_ENABLED: "1"
           CC: gcc
-          CGO_CFLAGS: "-I/mingw64/include"
-          CGO_LDFLAGS: "-L/mingw64/lib"
+          CGO_CFLAGS: "-I/ucrt64/include"
+          CGO_LDFLAGS: "-L/ucrt64/lib"
 
       - name: Test Windows startup outside MSYS2
         if: runner.os == 'Windows'

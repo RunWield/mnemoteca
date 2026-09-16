@@ -55,7 +55,9 @@ func TestGetEnvOrDefault(t *testing.T) {
 func TestLoad(t *testing.T) {
 	t.Setenv(envConfigPath, "")
 	t.Setenv(envConfigPathAlt, "")
-	t.Setenv("HOME", t.TempDir())
+	home := t.TempDir()
+	t.Setenv("HOME", home)
+	t.Setenv("USERPROFILE", home)
 
 	cfg, err := Load()
 	if err != nil {
@@ -104,10 +106,10 @@ search:
 		t.Fatalf("Load() returned error: %v", err)
 	}
 
-	if cfg.DBPath != dbPath {
+	if filepath.Clean(cfg.DBPath) != dbPath {
 		t.Errorf("expected DBPath %q, got %q", dbPath, cfg.DBPath)
 	}
-	if cfg.Embedding.ModelPath != modelPath {
+	if filepath.Clean(cfg.Embedding.ModelPath) != modelPath {
 		t.Errorf("expected embedding model path %q, got %q", modelPath, cfg.Embedding.ModelPath)
 	}
 	if cfg.Embedding.Dimensions != 768 {
@@ -125,7 +127,7 @@ search:
 	if cfg.Embedding.DocumentPrefix != "passage: " {
 		t.Errorf("expected document prefix override, got %q", cfg.Embedding.DocumentPrefix)
 	}
-	if cfg.Reranker.ModelPath != rerankerPath {
+	if filepath.Clean(cfg.Reranker.ModelPath) != rerankerPath {
 		t.Errorf("expected reranker model path %q, got %q", rerankerPath, cfg.Reranker.ModelPath)
 	}
 	if cfg.Reranker.Enabled {
@@ -227,9 +229,12 @@ func TestFindONNXRuntimeLib(t *testing.T) {
 	_ = os.MkdirAll(libDir, 0755)
 
 	var libName string
-	if runtime.GOOS == "darwin" {
+	switch runtime.GOOS {
+	case "darwin":
 		libName = "libonnxruntime.dylib"
-	} else {
+	case "windows":
+		libName = "onnxruntime.dll"
+	default:
 		libName = "libonnxruntime.so"
 	}
 
@@ -291,7 +296,7 @@ func TestDefaultDataDir(t *testing.T) {
 	os.Setenv("XDG_DATA_HOME", expectedXDG) //nolint:errcheck
 	defer os.Unsetenv("XDG_DATA_HOME")      //nolint:errcheck
 
-	path := defaultDataDir()
+	path := defaultDataDirForOS("linux")
 	expectedPath := filepath.Join(expectedXDG, "mnemoteca")
 	if path != expectedPath {
 		t.Errorf("expected path %q, got %q", expectedPath, path)
@@ -301,7 +306,7 @@ func TestDefaultDataDir(t *testing.T) {
 	os.Unsetenv("XDG_DATA_HOME") //nolint:errcheck
 
 	// Assuming HOME is set in test environment
-	path = defaultDataDir()
+	path = defaultDataDirForOS("linux")
 	if path == "" {
 		t.Error("expected non-empty path from defaultDataDir")
 	}
@@ -350,6 +355,7 @@ func TestConfigPathIgnoresLegacyMnemosyneEnvironment(t *testing.T) {
 	legacyConfig := filepath.Join(t.TempDir(), "legacy.yaml")
 
 	t.Setenv("HOME", home)
+	t.Setenv("USERPROFILE", home)
 	t.Setenv(envConfigPath, "")
 	t.Setenv(envConfigPathAlt, "")
 	t.Setenv("MNEMOSYNE_CONFIG", legacyConfig)
@@ -376,7 +382,9 @@ func TestLoadIgnoresLegacyMnemosyneEnvironment(t *testing.T) {
 	}
 
 	t.Setenv("HOME", home)
+	t.Setenv("USERPROFILE", home)
 	t.Setenv("XDG_DATA_HOME", dataHome)
+	t.Setenv("LOCALAPPDATA", dataHome)
 	t.Setenv(envConfigPath, "")
 	t.Setenv(envConfigPathAlt, "")
 	t.Setenv("MNEMOSYNE_CONFIG", legacyConfig)
@@ -422,6 +430,7 @@ func TestDefaultPathsUseMnemotecaNames(t *testing.T) {
 	appData := filepath.Join(t.TempDir(), "AppData")
 
 	t.Setenv("HOME", home)
+	t.Setenv("USERPROFILE", home)
 	t.Setenv("XDG_DATA_HOME", xdg)
 	t.Setenv("LOCALAPPDATA", localAppData)
 	t.Setenv("APPDATA", appData)

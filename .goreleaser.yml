@@ -2,6 +2,10 @@ version: 2
 
 project_name: mnemoteca
 
+# Publish only after every platform and the combined checksums are ready.
+release:
+  draft: true
+
 before:
   hooks:
     - task download-darwin-libs
@@ -23,8 +27,9 @@ builds:
       - CGO_CFLAGS=-Iinclude -isysroot {{ .Env.SDK_PATH }}
     flags:
       - -tags=sqlite_fts5
+      - -trimpath
     ldflags:
-      - -w -X github.com/gandazgul/mnemoteca/cmd.Version={{.Version}} -X github.com/gandazgul/mnemoteca/cmd.Commit={{.Commit}} -X github.com/gandazgul/mnemoteca/cmd.Date={{.Date}} -X github.com/gandazgul/mnemoteca/cmd.Release=true
+      - -s -w -X github.com/gandazgul/mnemoteca/cmd.Version={{.Version}} -X github.com/gandazgul/mnemoteca/cmd.Commit={{.Commit}} -X github.com/gandazgul/mnemoteca/cmd.Date={{.Date}} -X github.com/gandazgul/mnemoteca/cmd.Release=true
 
 archives:
   - formats:

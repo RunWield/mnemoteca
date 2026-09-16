@@ -11,6 +11,7 @@ import (
 func TestCleanupCmd_DefaultKeepsDB(t *testing.T) {
 	tmpDir := t.TempDir()
 	t.Setenv("XDG_DATA_HOME", tmpDir)
+	t.Setenv("LOCALAPPDATA", tmpDir)
 	dataDir := filepath.Join(tmpDir, "mnemoteca")
 
 	// Create fake data directory structure.
@@ -56,6 +57,7 @@ func TestCleanupCmd_DefaultKeepsDB(t *testing.T) {
 func TestCleanupCmd_WithDBFlag(t *testing.T) {
 	tmpDir := t.TempDir()
 	t.Setenv("XDG_DATA_HOME", tmpDir)
+	t.Setenv("LOCALAPPDATA", tmpDir)
 	dataDir := filepath.Join(tmpDir, "mnemoteca")
 
 	if err := os.MkdirAll(filepath.Join(dataDir, "lib"), 0o755); err != nil {
@@ -93,6 +95,7 @@ func TestCleanupCmd_WithDBFlag(t *testing.T) {
 func TestCleanupCmd_NothingToCleanup(t *testing.T) {
 	tmpDir := t.TempDir()
 	t.Setenv("XDG_DATA_HOME", tmpDir)
+	t.Setenv("LOCALAPPDATA", tmpDir)
 
 	outBuf := new(bytes.Buffer)
 	rootCmd.SetOut(outBuf)
@@ -112,6 +115,7 @@ func TestCleanupCmd_NothingToCleanup(t *testing.T) {
 func TestCleanupCmdLeavesLegacyMnemosyneSentinelsUnchanged(t *testing.T) {
 	tmpDir := t.TempDir()
 	t.Setenv("XDG_DATA_HOME", tmpDir)
+	t.Setenv("LOCALAPPDATA", tmpDir)
 
 	mnemotecaDir := filepath.Join(tmpDir, "mnemoteca")
 	legacyDir := filepath.Join(tmpDir, "mnemosyne")

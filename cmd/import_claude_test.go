@@ -104,6 +104,7 @@ func TestImportCmdAgentClaudeDryRunPrintsNonDestructiveMessage(t *testing.T) {
 	writeFile(t, filepath.Join(project, "CLAUDE.md"), "# Project memory")
 
 	t.Setenv("HOME", home)
+	t.Setenv("USERPROFILE", home)
 	t.Setenv("MNEMOTECA_DB_PATH", filepath.Join(tmpDir, "should-not-be-created", "mnemoteca.db"))
 	t.Chdir(project)
 

@@ -158,7 +158,7 @@ func TestStatsCmd_InvalidFormat(t *testing.T) {
 }
 
 func TestStatsCmd_InvalidDBPath(t *testing.T) {
-	t.Setenv("MNEMOTECA_DB_PATH", "/this/path/should/not/exist/or/be/writable/db.sqlite")
+	t.Setenv("MNEMOTECA_DB_PATH", invalidDBPath(t))
 
 	_, err := executeStatsForTest(t, "stats")
 	if err == nil {
