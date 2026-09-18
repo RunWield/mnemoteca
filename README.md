@@ -41,7 +41,14 @@ For building from source:
 
 ### Install the CLI
 
-Install the latest macOS or Linux release to `~/.local/bin`:
+Install Mnemoteca from the
+[Homebrew tap](https://github.com/gandazgul/homebrew-tap):
+
+```bash
+brew install gandazgul/tap/mnemoteca
+```
+
+Alternatively, install the latest macOS or Linux release to `~/.local/bin`:
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/gandazgul/mnemoteca/main/install.sh | sh
@@ -478,6 +485,10 @@ mnemoteca/
 
 ### Creating a Release
 
+Add a `HOMEBREW_TAP_TOKEN` repository secret before the first release. Use a
+fine-grained GitHub token that has read and write access to repository contents
+in `gandazgul/homebrew-tap`.
+
 To create a versioned release with binaries and an automated changelog:
 
 1. Create and push an annotated `v*` tag:
@@ -489,7 +500,9 @@ To create a versioned release with binaries and an automated changelog:
 3. The workflow publishes:
    - macOS `amd64` and `arm64` archives from GoReleaser on a macOS runner;
    - Linux `amd64` and `arm64` archives from native Ubuntu 22.04 runners;
-   - Windows `amd64` zip archives from the native Windows/MSYS2 job.
+   - Windows `amd64` zip archives from the native Windows/MSYS2 job;
+   - the matching formula in `gandazgul/homebrew-tap` after all release archives
+     pass verification.
 4. The release archives contain the CLI and project files. ONNX Runtime and model
    files are installed separately by `mnemoteca setup` or first-use setup.
 

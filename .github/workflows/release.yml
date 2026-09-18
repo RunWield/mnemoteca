@@ -270,3 +270,87 @@ jobs:
           fi
           gh release upload "$GITHUB_REF_NAME" release-assets/checksums.txt --clobber
           gh release edit "$GITHUB_REF_NAME" --notes-file release-notes.md --draft=false --latest
+
+  homebrew:
+    needs: publish
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Download release checksums
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh release download "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --pattern checksums.txt
+
+      - name: Verify Homebrew tap token
+        env:
+          HOMEBREW_TAP_TOKEN: ${{ secrets.HOMEBREW_TAP_TOKEN }}
+        run: |
+          if [ -z "$HOMEBREW_TAP_TOKEN" ]; then
+            echo "Set the HOMEBREW_TAP_TOKEN repository secret before releasing." >&2
+            exit 1
+          fi
+
+      - name: Checkout Homebrew tap
+        uses: actions/checkout@v4
+        with:
+          repository: gandazgul/homebrew-tap
+          token: ${{ secrets.HOMEBREW_TAP_TOKEN }}
+          path: homebrew-tap
+
+      - name: Update Homebrew formula
+        run: |
+          VERSION="${GITHUB_REF_NAME#v}"
+          AMD64_ASSET="mnemoteca_${VERSION}_darwin_amd64.tar.gz"
+          ARM64_ASSET="mnemoteca_${VERSION}_darwin_arm64.tar.gz"
+          AMD64_SHA="$(awk -v asset="$AMD64_ASSET" '$2 == asset { print $1 }' checksums.txt)"
+          ARM64_SHA="$(awk -v asset="$ARM64_ASSET" '$2 == asset { print $1 }' checksums.txt)"
+
+          test "${#AMD64_SHA}" = 64
+          test "${#ARM64_SHA}" = 64
+
+          cat > homebrew-tap/Formula/mnemoteca.rb <<EOF
+          class Mnemoteca < Formula
+            desc "Local semantic memory CLI"
+            homepage "https://github.com/gandazgul/mnemoteca"
+            license "MIT"
+
+            if Hardware::CPU.arm?
+              url "https://github.com/gandazgul/mnemoteca/releases/download/${GITHUB_REF_NAME}/${ARM64_ASSET}"
+              sha256 "${ARM64_SHA}"
+            else
+              url "https://github.com/gandazgul/mnemoteca/releases/download/${GITHUB_REF_NAME}/${AMD64_ASSET}"
+              sha256 "${AMD64_SHA}"
+            end
+
+            depends_on :macos
+
+            def install
+              bin.install "mnemoteca"
+            end
+
+            test do
+              ENV["MNEMOTECA_DB_PATH"] = testpath/"mnemoteca.sqlite3"
+              assert_match "mnemoteca", shell_output(bin/"mnemoteca")
+              system bin/"mnemoteca", "init", "--name", "homebrew-test"
+            end
+          end
+          EOF
+
+          current_tag="$(jq -r '.mnemotecaTag' homebrew-tap/runwield-homebrew-package.json)"
+          if git -C homebrew-tap diff --quiet -- Formula/mnemoteca.rb && [ "$current_tag" = "$GITHUB_REF_NAME" ]; then
+            echo "Homebrew formula already points to $GITHUB_REF_NAME"
+            exit 0
+          fi
+
+          generated_at="$(date -u '+%Y-%m-%dT%H:%M:%SZ')"
+          jq --arg tag "$GITHUB_REF_NAME" --arg generated_at "$generated_at" \
+            '.mnemotecaTag = $tag | .generatedAt = $generated_at' \
+            homebrew-tap/runwield-homebrew-package.json > homebrew-tap/package.json.tmp
+          mv homebrew-tap/package.json.tmp homebrew-tap/runwield-homebrew-package.json
+
+          git -C homebrew-tap config user.name "github-actions[bot]"
+          git -C homebrew-tap config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git -C homebrew-tap add Formula/mnemoteca.rb runwield-homebrew-package.json
+          git -C homebrew-tap commit -m "Update Mnemoteca to ${GITHUB_REF_NAME}"
+          git -C homebrew-tap push
