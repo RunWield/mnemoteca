@@ -31,12 +31,15 @@ automatically generate embeddings using the configured embedder. This requires
 the embedding model to be available (it is auto-downloaded on first use).
 
 If the collection already exists, documents are appended to it.
+Use --global/-g to import into the global collection instead of the name in the
+file header. With --dir, all files are appended to the global collection.
 
 Use --agent to import memories from another agent's memory system. Agent imports
 append new Mnemoteca documents and do not modify source agent memory files.
 
 Examples:
   mnemoteca import my-project.jsonl                # import into original collection name
+  mnemoteca import memories.jsonl --global         # import into the global collection
   mnemoteca import my-project.jsonl --name other    # override collection name
   mnemoteca import --dir ./backups/                 # import all .jsonl files from directory
   mnemoteca import --agent claude --dry-run         # preview Claude Code memories
@@ -67,8 +70,8 @@ Examples:
 			})
 		}
 
-		if globalFlag || dryRunFlag || includeUserFlag || hasNonEmptyPath(pathFlags) {
-			return fmt.Errorf("--global, --dry-run, --include-user, and --path require --agent")
+		if dryRunFlag || includeUserFlag || hasNonEmptyPath(pathFlags) {
+			return fmt.Errorf("--dry-run, --include-user, and --path require --agent")
 		}
 
 		if dirFlag != "" && len(args) > 0 {
@@ -79,6 +82,14 @@ Examples:
 		}
 		if dirFlag == "" && len(args) == 0 {
 			return fmt.Errorf("specify a file to import or use --dir")
+		}
+
+		if globalFlag {
+			var err error
+			nameFlag, err = resolveCollectionName(nameFlag, true)
+			if err != nil {
+				return err
+			}
 		}
 
 		// Ensure vector table exists.
@@ -136,7 +147,7 @@ Examples:
 		}()
 
 		if dirFlag != "" {
-			return importDir(cmd, database, dirFlag, lazyEmbedFn)
+			return importDir(cmd, database, dirFlag, nameFlag, lazyEmbedFn)
 		}
 
 		return importFile(cmd, database, args[0], nameFlag, lazyEmbedFn)
@@ -234,7 +245,7 @@ func importFile(cmd *cobra.Command, database *db.DB, filePath, overrideName stri
 }
 
 // importDir imports all .jsonl files from a directory.
-func importDir(cmd *cobra.Command, database *db.DB, dirPath string, embedFn backup.EmbedFunc) error {
+func importDir(cmd *cobra.Command, database *db.DB, dirPath, overrideName string, embedFn backup.EmbedFunc) error {
 	entries, err := os.ReadDir(dirPath)
 	if err != nil {
 		return fmt.Errorf("reading directory %s: %w", dirPath, err)
@@ -259,15 +270,15 @@ func importDir(cmd *cobra.Command, database *db.DB, dirPath string, embedFn back
 			return fmt.Errorf("opening file %s: %w", filePath, err)
 		}
 
-		header, count, err := backup.ImportCollection(f, database, "", embedFn)
+		header, count, err := backup.ImportCollection(f, database, overrideName, embedFn)
 		f.Close() //nolint:errcheck
 
 		if err != nil {
 			return fmt.Errorf("importing %s: %w", filePath, err)
 		}
 
-		collectionName := ""
-		if header != nil {
+		collectionName := overrideName
+		if collectionName == "" && header != nil {
 			collectionName = header.Collection
 		}
 		cmd.Printf("Imported %d documents into %q from %s\n", count, collectionName, filePath)
@@ -282,7 +293,7 @@ func init() {
 	importCmd.Flags().StringP("name", "n", "", "override collection name")
 	importCmd.Flags().StringP("dir", "d", "", "import all .jsonl files from directory")
 	importCmd.Flags().String("agent", "", "import memories from an agent memory system (supported: claude)")
-	importCmd.Flags().BoolP("global", "g", false, "use the global collection for agent imports")
+	importCmd.Flags().BoolP("global", "g", false, "import into the global collection")
 	importCmd.Flags().Bool("dry-run", false, "preview an agent import without writing to Mnemoteca")
 	importCmd.Flags().Bool("include-user", false, "include user-level memories for agent imports")
 	importCmd.Flags().StringSlice("path", nil, "specific agent memory file or directory to import (repeatable)")

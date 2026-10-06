@@ -14,6 +14,30 @@
   installer now installs `mnemoteca` and owns the guided Mnemosyne export/import
   transition.
 
+## v0.3.4 (2026-10-06)
+
+### Fixed
+
+- Allow `import --global` / `import -g` with exported JSONL files and directory
+  imports without requiring `--agent`. Imported documents retain their metadata
+  and vectors and are appended to the global collection.
+- Download Jina's external ONNX weights alongside its model graph and detect
+  incomplete model installations during setup.
+
+### Changed
+
+- Make the Jina v5 nano retrieval benchmark settings the fresh-install defaults:
+  768-dimensional embeddings, last-token pooling, vector-BM25 fusion with a
+  lexical weight of 0.10, 300 candidates, and cross-encoder reranking disabled.
+- Align the example configuration, development model downloads, and setup
+  documentation with Jina.
+- Automatically update the Homebrew formula after release archives are verified
+  and published.
+
+Existing configuration files continue to override defaults. To switch an Arctic
+embedding database to Jina, export with `--no-embeddings` and import into a fresh
+database to regenerate compatible vectors.
+
 ## v0.3.3 (2026-09-16)
 
 ### Fixed

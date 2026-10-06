@@ -694,3 +694,55 @@ func TestONNXEmbedder_Dimensions(t *testing.T) {
 		t.Errorf("Dimensions() = %d, want 256", embedder.Dimensions())
 	}
 }
+
+func TestONNXEmbedder_DefaultJinaRetrieval(t *testing.T) {
+	libPath := testOnnxRuntimeLib(t)
+	cfg := config.DefaultConfig().Embedding
+	_, filename, _, _ := runtime.Caller(0)
+	cfg.ModelPath = filepath.Join(filepath.Dir(filepath.Dir(filepath.Dir(filename))), "models", filepath.Base(cfg.ModelPath))
+	for _, file := range []string{cfg.OnnxFile, "onnx/model.onnx_data", "tokenizer.json", "config.json"} {
+		if _, err := os.Stat(filepath.Join(cfg.ModelPath, file)); err != nil {
+			t.Skipf("Jina model unavailable: %v (run task download-models)", err)
+		}
+	}
+	if err := InitONNXRuntime(libPath); err != nil {
+		t.Fatal(err)
+	}
+	embedder, err := NewONNXEmbedder(cfg)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer embedder.Close() //nolint:errcheck
+	query, err := embedder.EmbedQuery("Which planet is known as the Red Planet?")
+	if err != nil {
+		t.Fatal(err)
+	}
+	relevant, err := embedder.EmbedDocument("Mars is known as the Red Planet because of its reddish surface.")
+	if err != nil {
+		t.Fatal(err)
+	}
+	unrelated, err := embedder.EmbedDocument("Sourdough bread is made by fermenting flour and water.")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, vector := range [][]float32{query, relevant, unrelated} {
+		if len(vector) != 768 {
+			t.Fatalf("dimensions = %d, want 768", len(vector))
+		}
+		var norm float64
+		for _, value := range vector {
+			norm += float64(value) * float64(value)
+		}
+		if math.IsNaN(norm) || math.Abs(norm-1) > 1e-3 {
+			t.Fatalf("invalid normalized embedding: squared norm %f", norm)
+		}
+	}
+	var relevantScore, unrelatedScore float32
+	for i, value := range query {
+		relevantScore += value * relevant[i]
+		unrelatedScore += value * unrelated[i]
+	}
+	if relevantScore <= unrelatedScore {
+		t.Fatalf("relevant score %f <= unrelated score %f", relevantScore, unrelatedScore)
+	}
+}

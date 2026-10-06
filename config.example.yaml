@@ -13,26 +13,26 @@ db_path: "~/.local/share/mnemoteca/mnemoteca.db"
 
 embedding:
   # Path to the embedding model directory
-  model_path: "~/.local/share/mnemoteca/models/snowflake-arctic-embed-m-v1.5"
+  model_path: "~/.local/share/mnemoteca/models/jina-embeddings-v5-text-nano-retrieval"
   onnx_file: "onnx/model.onnx"
-  dimensions: 256
-  max_seq_length: 512
-  query_prefix: "Represent this sentence for searching relevant passages: "
-  document_prefix: ""
+  dimensions: 768
+  max_seq_length: 8192
+  query_prefix: "Query: "
+  document_prefix: "Document: "
   # Pooling values:
   # - none: model emits a pooled sentence_embedding output
   # - mean: mean-pool token embeddings using attention_mask
   # - cls: use the first token embedding
   # - last: use the last non-padding token embedding
-  pooling: "none"
+  pooling: "last"
   onnx_input_names: ["input_ids", "attention_mask"]
-  onnx_output_names: ["sentence_embedding"]
+  onnx_output_names: ["last_hidden_state"]
 
 reranker:
   # Path to the reranker model directory
   model_path: "~/.local/share/mnemoteca/models/ms-marco-MiniLM-L-6-v2"
   max_seq_length: 512
-  enabled: true
+  enabled: false
 
 search:
   # Default fusion retrieves vector candidates first, then applies a small
@@ -42,7 +42,7 @@ search:
   bm25_weight: 0.10
   rrf_k: 60
   top_k: 10
-  rerank_candidates: 50
+  rerank_candidates: 300
   # Minimum reranker sigmoid score for inclusion.
   reranker_threshold: 0.001
   # Minimum fused score for inclusion (when reranking is disabled).

@@ -2,8 +2,8 @@
 //
 // It downloads:
 //   - ONNX Runtime shared library from GitHub releases
-//   - snowflake-arctic-embed-m-v1.5 embedding model from HuggingFace
-//   - ms-marco-MiniLM-L-6-v2 reranker model from HuggingFace
+//   - jina-embeddings-v5-text-nano-retrieval embedding model from HuggingFace
+//   - ms-marco-MiniLM-L-6-v2 reranker model from HuggingFace (when enabled)
 //
 // Files are stored in the platform default data directory under {lib,models}/.
 package setup

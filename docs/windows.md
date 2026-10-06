@@ -191,9 +191,9 @@ For a PC without outbound access:
    to validate DLL loading, inference, and the security policy together.
 
 The expected structure includes `lib\onnxruntime.dll`,
-`models\snowflake-arctic-embed-m-v1.5\onnx\model.onnx`, and
-`models\ms-marco-MiniLM-L-6-v2\onnx\model.onnx`, plus each model's tokenizer and
-config files. Custom model paths must also be provisioned. Writable database
+`models\jina-embeddings-v5-text-nano-retrieval\onnx\model.onnx`, and its
+`model.onnx_data` weights file, plus the model's tokenizer and config files.
+The MiniLM reranker model is needed only when reranking is enabled. Custom model paths must also be provisioned. Writable database
 storage defaults to `%LOCALAPPDATA%\mnemoteca\mnemoteca.db`; set
 `MNEMOTECA_DB_PATH` if IT provides another writable location.
 

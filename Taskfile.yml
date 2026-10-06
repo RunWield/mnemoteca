@@ -10,7 +10,7 @@ vars:
     sh: git rev-parse --short HEAD 2>/dev/null || echo "none"
   DATE:
     sh: date -u '+%Y-%m-%dT%H:%M:%SZ'
-  HF_MODEL_EMBED: "Snowflake/snowflake-arctic-embed-m-v1.5"
+  HF_MODEL_EMBED: "jinaai/jina-embeddings-v5-text-nano-retrieval"
   HF_MODEL_RERANK: "cross-encoder/ms-marco-MiniLM-L-6-v2"
   MODELS_DIR: models
   LIB_DIR: lib
@@ -185,19 +185,22 @@ tasks:
   download-models:
     desc: Download ONNX models from HuggingFace
     status:
-      - test -f {{.MODELS_DIR}}/snowflake-arctic-embed-m-v1.5/onnx/model.onnx
+      - test -f {{.MODELS_DIR}}/jina-embeddings-v5-text-nano-retrieval/onnx/model.onnx
+      - test -f {{.MODELS_DIR}}/jina-embeddings-v5-text-nano-retrieval/onnx/model.onnx_data
+      - test -f {{.MODELS_DIR}}/jina-embeddings-v5-text-nano-retrieval/tokenizer.json
+      - test -f {{.MODELS_DIR}}/jina-embeddings-v5-text-nano-retrieval/config.json
       - test -f {{.MODELS_DIR}}/ms-marco-MiniLM-L-6-v2/onnx/model.onnx
     dotenv: ['.env']
     vars:
       HF_CMD:
         sh: command -v hf >/dev/null 2>&1 && echo "hf" || echo "huggingface-cli"
     cmds:
-      - mkdir -p {{.MODELS_DIR}}/snowflake-arctic-embed-m-v1.5/onnx
+      - mkdir -p {{.MODELS_DIR}}/jina-embeddings-v5-text-nano-retrieval/onnx
       - mkdir -p {{.MODELS_DIR}}/ms-marco-MiniLM-L-6-v2
       - >-
         {{.HF_CMD}} download {{.HF_MODEL_EMBED}}
-        --local-dir {{.MODELS_DIR}}/snowflake-arctic-embed-m-v1.5
-        --include "onnx/model.onnx" "tokenizer*" "config.json"
+        --local-dir {{.MODELS_DIR}}/jina-embeddings-v5-text-nano-retrieval
+        --include "onnx/model.onnx" "onnx/model.onnx_data" "tokenizer*" "config.json"
       - >-
         {{.HF_CMD}} download {{.HF_MODEL_RERANK}}
         --local-dir {{.MODELS_DIR}}/ms-marco-MiniLM-L-6-v2

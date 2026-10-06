@@ -17,9 +17,9 @@ import (
 
 // EmbedModel describes a HuggingFace model to download.
 type EmbedModel struct {
-	// Repo is the HuggingFace repository (e.g., "Snowflake/snowflake-arctic-embed-m-v1.5").
+	// Repo is the HuggingFace repository (e.g., "jinaai/jina-embeddings-v5-text-nano-retrieval").
 	Repo string
-	// LocalDir is the directory name under models/ (e.g., "snowflake-arctic-embed-m-v1.5").
+	// LocalDir is the directory name under models/ (e.g., "jina-embeddings-v5-text-nano-retrieval").
 	LocalDir string
 	// Files maps relative file paths to their expected SHA-256 checksums.
 	// An empty checksum means no verification (useful during development).
@@ -29,12 +29,13 @@ type EmbedModel struct {
 // Models to download. Checksums will be populated after initial testing.
 var (
 	EmbeddingModel = EmbedModel{
-		Repo:     "Snowflake/snowflake-arctic-embed-m-v1.5",
-		LocalDir: "snowflake-arctic-embed-m-v1.5",
+		Repo:     "jinaai/jina-embeddings-v5-text-nano-retrieval",
+		LocalDir: "jina-embeddings-v5-text-nano-retrieval",
 		Files: map[string]string{
-			"onnx/model.onnx": "", // ~420 MB - checksum TBD
-			"tokenizer.json":  "",
-			"config.json":     "",
+			"onnx/model.onnx":      "",
+			"onnx/model.onnx_data": "",
+			"tokenizer.json":       "",
+			"config.json":          "",
 		},
 	}
 
@@ -107,6 +108,12 @@ func configuredEmbeddingReady(cfg *config.Config) bool {
 		cfg.Embedding.OnnxFile,
 		"tokenizer.json",
 		"config.json",
+	}
+	// The default Jina ONNX graph stores its weights in a separate file.
+	if filepath.Base(cfg.Embedding.ModelPath) == EmbeddingModel.LocalDir && cfg.Embedding.OnnxFile == "onnx/model.onnx" {
+		for file := range EmbeddingModel.Files {
+			files = append(files, file)
+		}
 	}
 	return filesReady(cfg.Embedding.ModelPath, files)
 }

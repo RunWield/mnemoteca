@@ -68,6 +68,7 @@ func TestONNXCrossEncoder(t *testing.T) {
 
 	cfg := config.DefaultConfig()
 	cfg.Reranker.ModelPath = modelDir
+	cfg.Reranker.Enabled = true
 
 	rr, err := NewONNXCrossEncoder(cfg.Reranker)
 	if err != nil {

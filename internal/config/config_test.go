@@ -3,6 +3,7 @@ package config
 import (
 	"os"
 	"path/filepath"
+	"reflect"
 	"runtime"
 	"testing"
 )
@@ -13,8 +14,8 @@ func TestDefaultConfig(t *testing.T) {
 		t.Fatal("DefaultConfig() returned nil")
 	}
 
-	if cfg.Embedding.Dimensions != 256 {
-		t.Errorf("expected dimensions 256, got %d", cfg.Embedding.Dimensions)
+	if cfg.Embedding.Dimensions != 768 {
+		t.Errorf("expected dimensions 768, got %d", cfg.Embedding.Dimensions)
 	}
 	if cfg.Search.TopK != 10 {
 		t.Errorf("expected TopK 10, got %d", cfg.Search.TopK)
@@ -462,5 +463,31 @@ func TestDefaultPathsUseMnemotecaNames(t *testing.T) {
 	wantConfig := filepath.Join(home, ".config", "mnemoteca", "config.yaml")
 	if gotConfig != wantConfig {
 		t.Fatalf("ConfigPath() = %q, want %q", gotConfig, wantConfig)
+	}
+}
+
+func TestDefaultConfigMatchesJinaProfile(t *testing.T) {
+	defaults := DefaultConfig()
+	t.Setenv(envConfigPath, filepath.Join("..", "..", "configs", "jina-v5-text-nano-retrieval.yaml"))
+	profile, err := Load()
+	if err != nil {
+		t.Fatal(err)
+	}
+	// Only the model's installation directory differs from the benchmark profile.
+	profile.Embedding.ModelPath = filepath.Join(filepath.Dir(defaults.Embedding.ModelPath), filepath.Base(profile.Embedding.ModelPath))
+	if !reflect.DeepEqual(defaults.Embedding, profile.Embedding) {
+		t.Fatalf("default embedding differs from Jina benchmark: got %+v, want %+v", defaults.Embedding, profile.Embedding)
+	}
+	if defaults.Reranker.Enabled || defaults.Search != profile.Search || defaults.Search.ReRankCandidates != 300 {
+		t.Fatalf("defaults do not match the no-rerank benchmark: %+v", defaults)
+	}
+	t.Setenv(envConfigPath, filepath.Join("..", "..", "config.example.yaml"))
+	example, err := Load()
+	if err != nil {
+		t.Fatal(err)
+	}
+	example.Embedding.ModelPath = filepath.Join(filepath.Dir(defaults.Embedding.ModelPath), filepath.Base(example.Embedding.ModelPath))
+	if !reflect.DeepEqual(defaults.Embedding, example.Embedding) || example.Search != defaults.Search || example.Reranker.Enabled {
+		t.Fatal("example config differs from built-in model/search defaults")
 	}
 }

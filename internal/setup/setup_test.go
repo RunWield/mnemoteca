@@ -41,6 +41,7 @@ func TestModelReady(t *testing.T) {
 func TestCheck(t *testing.T) {
 	tmpDir := t.TempDir()
 	cfg := testConfig(tmpDir)
+	cfg.Reranker.Enabled = true
 
 	status := Check(tmpDir, cfg)
 	if status.OnnxRuntimeInstalled || status.EmbeddingModelReady || status.RerankerModelReady {
@@ -78,4 +79,36 @@ func testConfig(dataDir string) *config.Config {
 	cfg.Reranker.ModelPath = filepath.Join(dataDir, "models", RerankerModel.LocalDir)
 	cfg.OnnxRuntimeLib = filepath.Join(dataDir, "lib", onnxRuntimeLibName())
 	return cfg
+}
+
+func TestCheck_DefaultJinaRequiresExternalWeights(t *testing.T) {
+	dataDir := t.TempDir()
+	cfg := testConfig(dataDir)
+	if filepath.Base(config.DefaultConfig().Embedding.ModelPath) != EmbeddingModel.LocalDir {
+		t.Fatal("default model and setup download disagree")
+	}
+	for _, file := range []string{cfg.Embedding.OnnxFile, "tokenizer.json", "config.json"} {
+		path := filepath.Join(cfg.Embedding.ModelPath, file)
+		if err := os.MkdirAll(filepath.Dir(path), 0755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(path, []byte("fixture"), 0644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	status := Check(dataDir, cfg)
+	if status.EmbeddingModelReady || !status.EmbeddingAutoInstall {
+		t.Fatalf("missing external weights should trigger auto-install: %+v", status)
+	}
+	weights := "onnx/model.onnx_data"
+	if _, ok := EmbeddingModel.Files[weights]; !ok {
+		t.Fatal("external weights missing from download manifest")
+	}
+	if err := os.WriteFile(filepath.Join(cfg.Embedding.ModelPath, weights), []byte("weights"), 0644); err != nil {
+		t.Fatal(err)
+	}
+	status = Check(dataDir, cfg)
+	if !status.EmbeddingModelReady || !status.RerankerModelReady || status.RerankerEnabled {
+		t.Fatalf("default Jina should be ready without a reranker: %+v", status)
+	}
 }

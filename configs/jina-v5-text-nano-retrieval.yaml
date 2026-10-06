@@ -1,4 +1,4 @@
-# Jina v5 nano retrieval profile for local benchmark experiments.
+# Jina v5 nano retrieval profile matching the built-in defaults (with checkout-local models).
 #
 # Download model files with:
 #   hf download jinaai/jina-embeddings-v5-text-nano-retrieval \
@@ -20,8 +20,10 @@ reranker:
   enabled: false
 
 search:
+  fusion: "vector-bm25"
+  bm25_weight: 0.10
   rrf_k: 60
   top_k: 10
-  rerank_candidates: 100
+  rerank_candidates: 300
   reranker_threshold: 0.001
   rrf_threshold: 0.01
