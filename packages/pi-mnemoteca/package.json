@@ -1,0 +1,48 @@
+{
+  "name": "pi-mnemoteca",
+  "version": "0.3.0",
+  "type": "module",
+  "description": "Pi extension for local persistent memory using Mnemoteca \u2014 offline semantic search, no cloud required",
+  "author": "gandazgul",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/RunWield/mnemoteca.git",
+    "directory": "packages/pi-mnemoteca"
+  },
+  "keywords": [
+    "pi-package",
+    "mnemoteca",
+    "memory",
+    "local",
+    "offline",
+    "semantic-search",
+    "ai",
+    "coding-agent"
+  ],
+  "pi": {
+    "extensions": [
+      "./"
+    ]
+  },
+  "files": [
+    "index.ts",
+    "README.md"
+  ],
+  "peerDependencies": {
+    "@mariozechner/pi-coding-agent": ">=0.53.0"
+  },
+  "devDependencies": {
+    "@types/node": "^25.5.2",
+    "typescript": "^5.9.3",
+    "tsx": "^4.20.6"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "tsc --noEmit -p tsconfig.test.json && tsx index.test.ts"
+  },
+  "homepage": "https://github.com/RunWield/mnemoteca/tree/main/packages/pi-mnemoteca#readme",
+  "bugs": {
+    "url": "https://github.com/RunWield/mnemoteca/issues"
+  }
+}

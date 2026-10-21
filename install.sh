@@ -1,7 +1,7 @@
 #!/usr/bin/env sh
 set -eu
 
-REPO="${MNEMOTECA_REPO:-gandazgul/mnemoteca}"
+REPO="${MNEMOTECA_REPO:-RunWield/mnemoteca}"
 BIN_NAME="mnemoteca"
 LEGACY_BIN_NAME="mnemosyne"
 INSTALL_DIR="${INSTALL_DIR:-"$HOME/.local/bin"}"

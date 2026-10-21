@@ -3,7 +3,7 @@ version: '3'
 vars:
   BINARY_NAME: mnemoteca
   BUILD_TAGS: "sqlite_fts5"
-  LDFLAGS_PKG: "github.com/gandazgul/mnemoteca/cmd"
+  LDFLAGS_PKG: "github.com/RunWield/mnemoteca/cmd"
   VERSION:
     sh: git describe --tags --always --dirty 2>/dev/null || echo "dev"
   COMMIT:
@@ -55,6 +55,12 @@ tasks:
       - task test
       - task test:install
       - task test:release-artifacts
+      - task plugins:check
+
+  plugins:check:
+    desc: Check all agent integration workspaces (run npm ci first)
+    cmds:
+      - npm run ci
 
   test:
     desc: Run all tests

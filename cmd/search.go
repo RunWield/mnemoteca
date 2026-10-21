@@ -7,11 +7,11 @@ import (
 	"strings"
 	"time"
 
+	"github.com/RunWield/mnemoteca/internal/config"
+	"github.com/RunWield/mnemoteca/internal/embedding"
+	"github.com/RunWield/mnemoteca/internal/reranker"
+	"github.com/RunWield/mnemoteca/internal/search"
 	"github.com/fatih/color"
-	"github.com/gandazgul/mnemoteca/internal/config"
-	"github.com/gandazgul/mnemoteca/internal/embedding"
-	"github.com/gandazgul/mnemoteca/internal/reranker"
-	"github.com/gandazgul/mnemoteca/internal/search"
 	"github.com/spf13/cobra"
 )
 

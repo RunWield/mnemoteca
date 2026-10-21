@@ -14,7 +14,7 @@ file and section or literal. Any new match must be reviewed before it is kept.
   know which old identities the scan must catch. These literals are not active
   commands, package recommendations, or repository links.
 
-## `cli/README.md`
+## `README.md`
 
 - Section `Install the CLI`: `Mnemosyne` appears only to explain that the POSIX
   installer can detect a final old command and offer migration.
@@ -28,7 +28,7 @@ file and section or literal. Any new match must be reviewed before it is kept.
   LongMemEval results. Current reproduction commands and configuration use
   Mnemoteca.
 
-## `cli/docs/migrate-from-mnemosyne.md`
+## `docs/migrate-from-mnemosyne.md`
 
 - Whole file purpose: this is the authoritative source-product migration guide.
   Old product names, old commands, old paths, and old environment prefixes are
@@ -42,7 +42,7 @@ file and section or literal. Any new match must be reviewed before it is kept.
   `MNEMOSYNE_*` are old settings that users must replace. They are not accepted
   as new Mnemoteca settings.
 - Section `Path 1`: `mnemosyne -> mnemoteca` is the optional POSIX compatibility
-  symlink implemented by `cli/install.sh` after verified migration only.
+  symlink implemented by `install.sh` after verified migration only.
 - Section `Path 3`: `mnemosyne.cmd`, `mnemosyne.exe`, and alias text appear only
   to prohibit a Windows compatibility shim.
 - Section `Cleanup after successful verification`: old POSIX and Windows
@@ -51,12 +51,8 @@ file and section or literal. Any new match must be reviewed before it is kept.
 - Section `Integration replacement order`: old integration identity appears only
   as the item that users remove or disable after the new Mnemoteca integration is
   verified.
-- Section `Integration replacement order`: repository folder names in relative
-  links, including `claudecode-mnemosyne`, `opencode-mnemosyne`, and
-  `pi-mnemosyne`, are current local checkout paths. The link labels are
-  Mnemoteca identities.
 
-## `cli/CHANGELOG.md`
+## `CHANGELOG.md`
 
 - Section `Unreleased`: `Mnemosyne` appears only as the source product for the
   rename migration.
@@ -64,36 +60,36 @@ file and section or literal. Any new match must be reviewed before it is kept.
   `https://github.com/gandazgul/mnemosyne` commit links are historical release
   evidence and must not be rewritten as Mnemoteca history.
 
-## `cli/ROADMAP.md`
+## `ROADMAP.md`
 
 - Section `Completed`: `mnemosyne init` appears only to describe behavior that
   shipped before the rename and to state that the same behavior remains in
   `mnemoteca init`.
 
-## `cli/benchmarks/README.md`
+## `benchmarks/README.md`
 
 - Sections `Headline Results`, `Comparison Notes`, and related result prose:
   `Mnemosyne` appears only to attribute dated pre-rename benchmark results to the
   product that produced them.
-- Generated result files under `cli/benchmarks/results/` are not maintained
+- Generated result files under `benchmarks/results/` are not maintained
   active documentation for this scan. Their old names and absolute paths are
   immutable historical artifacts.
 
-## `opencode-mnemosyne/README.md`
+## `packages/opencode-mnemoteca/README.md`
 
 - Section `Upgrade from opencode-mnemosyne`: `opencode-mnemosyne` is the old
   plugin entry that users remove after `opencode-mnemoteca` is verified.
 - Section `Upgrade from opencode-mnemosyne`: `mnemosyne` appears only in the
   old plugin identity and the Windows no-shim warning.
 
-## `pi-mnemosyne/README.md`
+## `packages/pi-mnemoteca/README.md`
 
 - Section `Upgrade from pi-mnemosyne`: `pi-mnemosyne` is the old package that
   users remove after `pi-mnemoteca` is verified.
 - Section `Upgrade from pi-mnemosyne`: `mnemosyne` appears only in the old
   package name and the Windows no-shim warning.
 
-## `claudecode-mnemosyne/README.md`
+## `packages/claudecode-mnemoteca/README.md`
 
 - Section `Upgrade from claudecode-mnemosyne`: `claudecode-mnemosyne` is the old
   skill identity that users replace after `mnemoteca` is verified.
@@ -103,7 +99,7 @@ file and section or literal. Any new match must be reviewed before it is kept.
 - Section `Upgrade from claudecode-mnemosyne`: `mnemosyne` appears only in the
   old skill directory paths and the Windows no-shim warning.
 
-## `claudecode-mnemosyne/skills/mnemoteca/SKILL.md`
+## `packages/claudecode-mnemoteca/skills/mnemoteca/SKILL.md`
 
 - No old product, command, environment-prefix, package, or URL identity is
   allowed in this installed user-facing skill document.

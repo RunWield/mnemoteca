@@ -6,8 +6,8 @@ import (
 	"runtime"
 	"testing"
 
-	"github.com/gandazgul/mnemoteca/internal/config"
-	"github.com/gandazgul/mnemoteca/internal/embedding"
+	"github.com/RunWield/mnemoteca/internal/config"
+	"github.com/RunWield/mnemoteca/internal/embedding"
 )
 
 // testOnnxRuntimeLib returns the path to the ONNX Runtime shared library.

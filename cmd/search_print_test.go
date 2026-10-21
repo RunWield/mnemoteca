@@ -9,7 +9,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gandazgul/mnemoteca/internal/search"
+	"github.com/RunWield/mnemoteca/internal/search"
 )
 
 func TestPrintSearchResults(t *testing.T) {

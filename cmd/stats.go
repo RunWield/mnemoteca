@@ -6,7 +6,7 @@ import (
 	"os"
 	"path/filepath"
 
-	"github.com/gandazgul/mnemoteca/internal/config"
+	"github.com/RunWield/mnemoteca/internal/config"
 	"github.com/spf13/cobra"
 )
 

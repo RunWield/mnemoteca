@@ -14,7 +14,7 @@ assert_not_contains() { ! grep -F -- "$2" "$1" >/dev/null || fail "unexpected te
 
 assert_contains .goreleaser.yml "project_name: mnemoteca"
 assert_contains .goreleaser.yml "binary: mnemoteca"
-assert_contains .goreleaser.yml "github.com/gandazgul/mnemoteca/cmd.Version"
+assert_contains .goreleaser.yml "github.com/RunWield/mnemoteca/cmd.Version"
 assert_not_contains .goreleaser.yml "github.com/gandazgul/mnemosyne"
 assert_not_contains .goreleaser.yml "project_name: mnemosyne"
 

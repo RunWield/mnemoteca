@@ -6,7 +6,7 @@ import (
 	"fmt"
 	"io"
 
-	"github.com/gandazgul/mnemoteca/internal/db"
+	"github.com/RunWield/mnemoteca/internal/db"
 )
 
 // EmbedFunc generates an embedding vector for the given content.

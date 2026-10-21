@@ -91,7 +91,7 @@ jobs:
           ASSET="mnemoteca_${VERSION}_linux_${{ matrix.arch }}.tar.gz"
 
           go build -trimpath -tags sqlite_fts5 \
-            -ldflags "-s -w -X github.com/gandazgul/mnemoteca/cmd.Version=${VERSION} -X github.com/gandazgul/mnemoteca/cmd.Commit=${COMMIT} -X github.com/gandazgul/mnemoteca/cmd.Date=${DATE} -X github.com/gandazgul/mnemoteca/cmd.Release=true" \
+            -ldflags "-s -w -X github.com/RunWield/mnemoteca/cmd.Version=${VERSION} -X github.com/RunWield/mnemoteca/cmd.Commit=${COMMIT} -X github.com/RunWield/mnemoteca/cmd.Date=${DATE} -X github.com/RunWield/mnemoteca/cmd.Release=true" \
             -o mnemoteca .
 
           actual="$(./mnemoteca version | sed -n '1p')"
@@ -155,7 +155,7 @@ jobs:
           DATE="$(date -u '+%Y-%m-%dT%H:%M:%SZ')"
 
           go build -trimpath -tags sqlite_fts5 \
-            -ldflags "-s -w -extldflags=-static -X github.com/gandazgul/mnemoteca/cmd.Version=${VERSION} -X github.com/gandazgul/mnemoteca/cmd.Commit=${COMMIT} -X github.com/gandazgul/mnemoteca/cmd.Date=${DATE} -X github.com/gandazgul/mnemoteca/cmd.Release=true" \
+            -ldflags "-s -w -extldflags=-static -X github.com/RunWield/mnemoteca/cmd.Version=${VERSION} -X github.com/RunWield/mnemoteca/cmd.Commit=${COMMIT} -X github.com/RunWield/mnemoteca/cmd.Date=${DATE} -X github.com/RunWield/mnemoteca/cmd.Release=true" \
             -o mnemoteca.exe .
 
           actual="$(./mnemoteca.exe version | sed -n '1p')"
@@ -312,14 +312,14 @@ jobs:
           cat > homebrew-tap/Formula/mnemoteca.rb <<EOF
           class Mnemoteca < Formula
             desc "Local semantic memory CLI"
-            homepage "https://github.com/gandazgul/mnemoteca"
+            homepage "https://github.com/RunWield/mnemoteca"
             license "MIT"
 
             if Hardware::CPU.arm?
-              url "https://github.com/gandazgul/mnemoteca/releases/download/${GITHUB_REF_NAME}/${ARM64_ASSET}"
+              url "https://github.com/RunWield/mnemoteca/releases/download/${GITHUB_REF_NAME}/${ARM64_ASSET}"
               sha256 "${ARM64_SHA}"
             else
-              url "https://github.com/gandazgul/mnemoteca/releases/download/${GITHUB_REF_NAME}/${AMD64_ASSET}"
+              url "https://github.com/RunWield/mnemoteca/releases/download/${GITHUB_REF_NAME}/${AMD64_ASSET}"
               sha256 "${AMD64_SHA}"
             end
 

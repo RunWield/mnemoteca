@@ -35,12 +35,12 @@ Its static imports are KERNEL32.dll and msvcrt.dll. Windows CI successfully
 launches the extracted release and initializes SQLite without compiler DLLs
 or installed models; that test does not reproduce the organization's ASR policy.
 
-Source: https://github.com/gandazgul/mnemoteca
+Source: https://github.com/RunWield/mnemoteca
 
-Release: https://github.com/gandazgul/mnemoteca/releases/tag/v0.3.2
+Release: https://github.com/RunWield/mnemoteca/releases/tag/v0.3.2
 
 Windows archive:
-https://github.com/gandazgul/mnemoteca/releases/download/v0.3.2/mnemoteca_0.3.2_windows_amd64.zip
+https://github.com/RunWield/mnemoteca/releases/download/v0.3.2/mnemoteca_0.3.2_windows_amd64.zip
 
 Published extracted mnemoteca.exe SHA-256:
 0a17898f3034c9f772933c41547d17b890a019ee91dafc355986d2a24ed99e24

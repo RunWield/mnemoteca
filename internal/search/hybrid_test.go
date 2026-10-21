@@ -6,8 +6,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gandazgul/mnemoteca/internal/db"
-	"github.com/gandazgul/mnemoteca/internal/search"
+	"github.com/RunWield/mnemoteca/internal/db"
+	"github.com/RunWield/mnemoteca/internal/search"
 )
 
 // mockEmbedder is a test embedder that returns deterministic vectors.

@@ -141,7 +141,7 @@ case "$url" in
     exit 64
     ;;
   https://github.com/*/releases/latest|https://github.com/*/releases/tag/*)
-    printf '<a href="/login?return_to=%%2Fgandazgul%%2Fmnemoteca" data-url="https://github.com/gandazgul/mnemoteca/releases/tag/v1.2.3">release</a>'
+    printf '<a href="/login?return_to=%%2FRunWield%%2Fmnemoteca" data-url="https://github.com/RunWield/mnemoteca/releases/tag/v1.2.3">release</a>'
     ;;
   *)
     printf 'unexpected curl URL: %s\n' "$url" >&2
@@ -325,9 +325,9 @@ public_release_page_install_avoids_github_api() {
   work="$(setup_case)"
   run_nonterminal "$work" TEST_CURL_LOG="$work/curl.log"
   assert_file "$work/install/mnemoteca"
-  assert_contains "$work/curl.log" "url: https://github.com/gandazgul/mnemoteca/releases/latest"
-  assert_contains "$work/curl.log" "url: https://github.com/gandazgul/mnemoteca/releases/download/v1.2.3/mnemoteca_1.2.3_linux_amd64.tar.gz"
-  assert_contains "$work/curl.log" "url: https://github.com/gandazgul/mnemoteca/releases/download/v1.2.3/checksums.txt"
+  assert_contains "$work/curl.log" "url: https://github.com/RunWield/mnemoteca/releases/latest"
+  assert_contains "$work/curl.log" "url: https://github.com/RunWield/mnemoteca/releases/download/v1.2.3/mnemoteca_1.2.3_linux_amd64.tar.gz"
+  assert_contains "$work/curl.log" "url: https://github.com/RunWield/mnemoteca/releases/download/v1.2.3/checksums.txt"
   assert_not_contains "$work/curl.log" "api.github.com"
   TEST_COUNT=$((TEST_COUNT + 1))
 }

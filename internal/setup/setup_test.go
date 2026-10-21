@@ -5,7 +5,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/gandazgul/mnemoteca/internal/config"
+	"github.com/RunWield/mnemoteca/internal/config"
 )
 
 func TestReady_EmptyDir(t *testing.T) {

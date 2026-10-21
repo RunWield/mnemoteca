@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	dbpkg "github.com/gandazgul/mnemoteca/internal/db"
+	dbpkg "github.com/RunWield/mnemoteca/internal/db"
 )
 
 func TestResolveCollectionName(t *testing.T) {

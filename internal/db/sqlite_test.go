@@ -5,7 +5,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/gandazgul/mnemoteca/internal/db"
+	"github.com/RunWield/mnemoteca/internal/db"
 )
 
 // testDB creates a temporary database for testing and returns it along with

@@ -8,8 +8,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gandazgul/mnemoteca/internal/backup"
-	"github.com/gandazgul/mnemoteca/internal/db"
+	"github.com/RunWield/mnemoteca/internal/backup"
+	"github.com/RunWield/mnemoteca/internal/db"
 )
 
 func TestExportCmd_NoFlags(t *testing.T) {

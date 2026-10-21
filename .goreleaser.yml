@@ -29,7 +29,7 @@ builds:
       - -tags=sqlite_fts5
       - -trimpath
     ldflags:
-      - -s -w -X github.com/gandazgul/mnemoteca/cmd.Version={{.Version}} -X github.com/gandazgul/mnemoteca/cmd.Commit={{.Commit}} -X github.com/gandazgul/mnemoteca/cmd.Date={{.Date}} -X github.com/gandazgul/mnemoteca/cmd.Release=true
+      - -s -w -X github.com/RunWield/mnemoteca/cmd.Version={{.Version}} -X github.com/RunWield/mnemoteca/cmd.Commit={{.Commit}} -X github.com/RunWield/mnemoteca/cmd.Date={{.Date}} -X github.com/RunWield/mnemoteca/cmd.Release=true
 
 archives:
   - formats:

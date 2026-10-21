@@ -6,11 +6,11 @@ import (
 	"os"
 	"path/filepath"
 
-	"github.com/gandazgul/mnemoteca/internal/config"
-	"github.com/gandazgul/mnemoteca/internal/db"
-	"github.com/gandazgul/mnemoteca/internal/embedding"
-	"github.com/gandazgul/mnemoteca/internal/reranker"
-	"github.com/gandazgul/mnemoteca/internal/setup"
+	"github.com/RunWield/mnemoteca/internal/config"
+	"github.com/RunWield/mnemoteca/internal/db"
+	"github.com/RunWield/mnemoteca/internal/embedding"
+	"github.com/RunWield/mnemoteca/internal/reranker"
+	"github.com/RunWield/mnemoteca/internal/setup"
 )
 
 // resolveCollectionName returns the collection name from the --name flag,

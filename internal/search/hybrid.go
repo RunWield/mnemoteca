@@ -4,9 +4,9 @@ import (
 	"fmt"
 	"sort"
 
-	"github.com/gandazgul/mnemoteca/internal/db"
-	"github.com/gandazgul/mnemoteca/internal/embedding"
-	"github.com/gandazgul/mnemoteca/internal/reranker"
+	"github.com/RunWield/mnemoteca/internal/db"
+	"github.com/RunWield/mnemoteca/internal/embedding"
+	"github.com/RunWield/mnemoteca/internal/reranker"
 )
 
 const (

@@ -10,7 +10,7 @@ import (
 
 // These variables are set at build time via -ldflags. For example:
 //
-//	go build -ldflags "-X github.com/gandazgul/mnemoteca/cmd.Version=1.0.0"
+//	go build -ldflags "-X github.com/RunWield/mnemoteca/cmd.Version=1.0.0"
 //
 // If not set, they default to "dev".
 var (

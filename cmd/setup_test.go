@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gandazgul/mnemoteca/internal/setup"
+	"github.com/RunWield/mnemoteca/internal/setup"
 )
 
 func TestSetupCmd_AlreadyReady(t *testing.T) {

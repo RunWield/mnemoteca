@@ -51,7 +51,7 @@ brew install gandazgul/tap/mnemoteca
 Alternatively, install the latest macOS or Linux release to `~/.local/bin`:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/gandazgul/mnemoteca/main/install.sh | sh
+curl -fsSL https://raw.githubusercontent.com/RunWield/mnemoteca/main/install.sh | sh
 ```
 
 The installer installs `mnemoteca`. If it finds a final Mnemosyne command, it
@@ -110,11 +110,11 @@ Install the CLI once, then add the integration for each assistant you use. The
 integrations share the same local Mnemoteca collections, so memories can follow
 you across agents.
 
-- [claudecode-mnemoteca](https://github.com/gandazgul/claudecode-mnemoteca) —
+- [claudecode-mnemoteca](packages/claudecode-mnemoteca/README.md) —
   Claude Code skill.
-- [opencode-mnemoteca](https://github.com/gandazgul/opencode-mnemoteca) —
+- [opencode-mnemoteca](packages/opencode-mnemoteca/README.md) —
   OpenCode plugin with memory tools and core-memory injection.
-- [pi-mnemoteca](https://github.com/gandazgul/pi-mnemoteca) — Pi extension with
+- [pi-mnemoteca](packages/pi-mnemoteca/README.md) — Pi extension with
   memory tools and core-memory injection.
 
 See each integration README for install commands, agent-specific configuration,
@@ -129,18 +129,20 @@ custom guidance, add this instruction block after installing the CLI:
 ```markdown
 ## Memory System
 
-- Use `mnemoteca search -f plain [query]` and `mnemoteca search -g -f plain [query]` to search relevant memories. Use this before making decisions or taking actions.
-- After significant decisions, use `mnemoteca add "memory content"` to save a concise fact. Also do this if the user explicitly asks you to remember something. Use `mnemoteca add -g "memory content"` for cross-project preferences.
-- Delete contradicted memories with `mnemoteca delete [memory id]` after storing updated memories with `mnemoteca add ...` or `mnemoteca add -g ...`.
-- Mark critical, always-relevant context as core with `-t core`, but use it sparingly. You can also use other tags with repeated `-t` flags, such as `mnemoteca add "database is sqlite" -t core -t tech-stack`.
-- When you are done with a session, store memories that are relevant to the user and the project. This helps you recall important information in future sessions.
+- Use `mnemoteca search -f plain [query]` and `mnemoteca search -g -f plain [query]` to recall relevant context before decisions.
+- Core memories are strong guidance; other memories are useful, non-authoritative context. Neither overrides the user, current project docs, the applicable plan, or code as evidence of implemented behavior. Resolve conflicts against those authorities; distinguish intended requirements from delivered behavior.
+- Use `mnemoteca add "memory content"` only for current durable decisions, preferences, constraints, rationale, and reusable lessons. Use `-g` for cross-project defaults. Honor explicit requests to remember something.
+- Do not store routine release dates, commit hashes, completed PR inventories, one-off test counts, or task-completion receipts. Extract a durable lesson when one exists; otherwise store nothing. Completion alone does not require a memory.
+- Keep history only when it explains a still-relevant decision. State the current rule directly, not an obsolete claim beside a correction. Do not present proposed work or unverified recollections as current facts.
+- Correct outdated memories with `mnemoteca update [memory id] "current guidance"`, or add and verify a replacement before removing the source with `mnemoteca delete [memory id]`. Remove routine bookkeeping after retaining any durable lesson.
+- Mark only critical, always-relevant guidance as core with `-t core`. Core changes injection priority, not authority. Other tags can be supplied with repeated `-t` flags.
 ```
 
 ### Sleep
 
 For conservative memory maintenance, use the [Sleep prompt](docs/sleep-prompt.md).
-It preserves durable context while it removes only exact duplicates, clearly
-deprecated facts, explicitly superseded memories, or lossless consolidations.
+It checks memories against current project authority, preserves durable understanding,
+and removes obsolete guidance and routine bookkeeping with a backup and deletion manifest.
 
 ## Quick Start
 
@@ -442,13 +444,18 @@ screen -S mnemoteca-scifact-benchmark -X quit
 
 Build and contribution workflows live here. User-facing install and integration
 steps are covered above. Package-specific agent setup lives in the integration
-READMEs.
+READMEs. See [monorepo maintenance](docs/monorepo.md) for workspace development,
+plugin releases, npm trusted publishing, and migration instructions.
+
+Install JavaScript dependencies with `npm ci` (Node.js 24 or later). `npm run ci`
+checks all integrations; `task ci` checks both the CLI and integrations.
 
 ### Available Tasks
 
 ```bash
 task build            # Build the binary
-task test             # Run all tests
+task test             # Run CLI tests
+task plugins:check    # Check integration types, tests, builds, and packaging
 task clean            # Remove build artifacts
 task lint             # Run linter
 task download-models  # Download ONNX models from HuggingFace
@@ -474,6 +481,12 @@ mnemoteca/
 ├── benchmarks/               # BEIR and LongMemEval harnesses
 ├── configs/                  # Example and benchmark configs
 ├── docs/                     # User and maintainer documentation
+├── packages/                 # Agent integrations (npm workspaces)
+│   ├── claudecode-mnemoteca/   # Claude Code skill
+│   ├── opencode-mnemoteca/     # OpenCode npm plugin
+│   └── pi-mnemoteca/           # Pi npm extension
+├── package.json              # Integration workspace commands
+├── package-lock.json         # Shared JavaScript lockfile
 ├── main.go                   # Entry point
 ├── Taskfile.yml              # Build/test/run tasks
 └── go.mod
@@ -499,7 +512,9 @@ Add a `HOMEBREW_TAP_TOKEN` repository secret before the first release. Use a
 fine-grained GitHub token that has read and write access to repository contents
 in `gandazgul/homebrew-tap`.
 
-To create a versioned release with binaries and an automated changelog:
+CLI releases and plugin releases are independent. See [plugin release instructions](docs/monorepo.md#releases).
+
+To create a versioned CLI release with binaries and an automated changelog:
 
 1. Create and push an annotated `v*` tag:
    ```bash
@@ -522,7 +537,7 @@ for the current tag but does not create or push tags.
 
 ## Acknowledgements
 
-Built with the help of [RunWield](https://github.com/gandazgul/runwield),
+Built with the help of [RunWield](https://github.com/RunWield/runwield),
 [OpenCode](https://opencode.ai/), [Pi](https://pi.dev), and various LLMs.
 
 ## License

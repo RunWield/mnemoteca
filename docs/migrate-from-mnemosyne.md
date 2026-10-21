@@ -74,7 +74,7 @@ Use this path on macOS or Linux when a final `mnemosyne` command is still
 available on `PATH`.
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/gandazgul/mnemoteca/main/install.sh | sh
+curl -fsSL https://raw.githubusercontent.com/RunWield/mnemoteca/main/install.sh | sh
 ```
 
 The installer:
@@ -113,7 +113,7 @@ qualify the old command.
 1. Stop all agent hosts.
 2. Install Mnemoteca:
    ```bash
-   curl -fsSL https://raw.githubusercontent.com/gandazgul/mnemoteca/main/install.sh | sh
+   curl -fsSL https://raw.githubusercontent.com/RunWield/mnemoteca/main/install.sh | sh
    ```
 3. Create a persistent export directory:
    ```bash
@@ -167,7 +167,7 @@ Windows uses the release ZIP. There is no Windows compatibility shim.
    $InstallDir = "$env:USERPROFILE\bin"
    New-Item -ItemType Directory -Force $InstallDir | Out-Null
    Invoke-WebRequest `
-     -Uri "https://github.com/gandazgul/mnemoteca/releases/download/$Version/mnemoteca_$Version`_windows_amd64.zip" `
+     -Uri "https://github.com/RunWield/mnemoteca/releases/download/$Version/mnemoteca_$Version`_windows_amd64.zip" `
      -OutFile $Zip
    Expand-Archive -Force $Zip $InstallDir
    ```
@@ -291,9 +291,9 @@ Use this order for each agent host:
 
 Host-specific steps live in the integration READMEs:
 
-- [Claude Code Mnemoteca Skill](../../claudecode-mnemosyne/README.md)
-- [OpenCode Mnemoteca Plugin](../../opencode-mnemosyne/README.md)
-- [Pi Mnemoteca Extension](../../pi-mnemosyne/README.md)
+- [Claude Code Mnemoteca Skill](../packages/claudecode-mnemoteca/README.md)
+- [OpenCode Mnemoteca Plugin](../packages/opencode-mnemoteca/README.md)
+- [Pi Mnemoteca Extension](../packages/pi-mnemoteca/README.md)
 
 The `memory_recall`, `memory_recall_global`, `memory_store`,
 `memory_store_global`, and `memory_delete` capability names are unchanged.

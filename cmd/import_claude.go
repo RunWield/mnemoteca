@@ -9,9 +9,9 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/gandazgul/mnemoteca/internal/chunker"
-	"github.com/gandazgul/mnemoteca/internal/config"
-	"github.com/gandazgul/mnemoteca/internal/db"
+	"github.com/RunWield/mnemoteca/internal/chunker"
+	"github.com/RunWield/mnemoteca/internal/config"
+	"github.com/RunWield/mnemoteca/internal/db"
 	"github.com/spf13/cobra"
 )
 

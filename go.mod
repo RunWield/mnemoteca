@@ -1,4 +1,4 @@
-module github.com/gandazgul/mnemoteca
+module github.com/RunWield/mnemoteca
 
 go 1.26.8
 

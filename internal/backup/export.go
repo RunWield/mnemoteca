@@ -6,7 +6,7 @@ import (
 	"io"
 	"time"
 
-	"github.com/gandazgul/mnemoteca/internal/db"
+	"github.com/RunWield/mnemoteca/internal/db"
 )
 
 // ExportCollection streams a single collection to a JSONL writer.

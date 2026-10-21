@@ -3,8 +3,8 @@ package cmd
 import (
 	"fmt"
 
-	"github.com/gandazgul/mnemoteca/internal/config"
-	"github.com/gandazgul/mnemoteca/internal/setup"
+	"github.com/RunWield/mnemoteca/internal/config"
+	"github.com/RunWield/mnemoteca/internal/setup"
 	"github.com/spf13/cobra"
 )
 

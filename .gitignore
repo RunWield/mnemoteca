@@ -1,5 +1,5 @@
 # Build artifacts
-mnemoteca
+/mnemoteca
 dist/
 .history/
 
@@ -35,3 +35,7 @@ macosx-sdks/
 # Benchmark inputs and scratch databases
 benchmarks/data/
 benchmarks/work/
+
+# JavaScript workspaces
+node_modules/
+*.tgz

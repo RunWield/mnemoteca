@@ -9,7 +9,7 @@ import (
 	"fmt"
 	"os"
 
-	"github.com/gandazgul/mnemoteca/cmd"
+	"github.com/RunWield/mnemoteca/cmd"
 )
 
 func main() {

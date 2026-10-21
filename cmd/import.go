@@ -10,10 +10,10 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/gandazgul/mnemoteca/internal/backup"
-	"github.com/gandazgul/mnemoteca/internal/config"
-	"github.com/gandazgul/mnemoteca/internal/db"
-	"github.com/gandazgul/mnemoteca/internal/embedding"
+	"github.com/RunWield/mnemoteca/internal/backup"
+	"github.com/RunWield/mnemoteca/internal/config"
+	"github.com/RunWield/mnemoteca/internal/db"
+	"github.com/RunWield/mnemoteca/internal/embedding"
 	"github.com/spf13/cobra"
 )
 
