@@ -1,6 +1,7 @@
 package setup
 
 import (
+	"context"
 	"os"
 	"path/filepath"
 	"testing"
@@ -110,5 +111,56 @@ func TestCheck_DefaultJinaRequiresExternalWeights(t *testing.T) {
 	status = Check(dataDir, cfg)
 	if !status.EmbeddingModelReady || !status.RerankerModelReady || status.RerankerEnabled {
 		t.Fatalf("default Jina should be ready without a reranker: %+v", status)
+	}
+}
+
+func TestCheck_FTSOnlyNeedsNoModelsOrONNX(t *testing.T) {
+	for _, tc := range []struct {
+		emb  bool
+		rer  bool
+		want bool
+	}{
+		{false, false, false},
+		{true, false, true},
+		{false, true, true},
+		{true, true, true},
+	} {
+		if got := (Status{EmbeddingEnabled: tc.emb, RerankerEnabled: tc.rer}).NeedsONNX(); got != tc.want {
+			t.Fatalf("NeedsONNX(%v, %v) = %v, want %v", tc.emb, tc.rer, got, tc.want)
+		}
+	}
+
+	dataDir := t.TempDir()
+	libPath := filepath.Join(dataDir, "lib", onnxRuntimeLibName())
+	if err := os.MkdirAll(filepath.Dir(libPath), 0755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(libPath, []byte("fake"), 0644); err != nil {
+		t.Fatal(err)
+	}
+
+	cfg := testConfig(dataDir)
+	cfg.Embedding.Enabled = false
+	cfg.Reranker.Enabled = false
+
+	status := Check(dataDir, cfg)
+	if status.NeedsONNX() {
+		t.Fatalf("expected NeedsONNX() to be false in FTS-only mode: %+v", status)
+	}
+	if !status.Ready() || status.OnnxRuntimeInstalled || !status.EmbeddingModelReady || status.EmbeddingAutoInstall || !status.RerankerModelReady {
+		t.Fatalf("expected FTS-only Check() to ignore pre-existing ONNX and report Ready(): %+v", status)
+	}
+
+	emptyDir := t.TempDir()
+	cancelledCtx, cancel := context.WithCancel(context.Background())
+	cancel()
+	if err := Run(cancelledCtx, emptyDir, cfg, nil); err != nil {
+		t.Fatalf("Run() with cancelled context error = %v", err)
+	}
+	if err := EnsureReady(cancelledCtx, emptyDir, cfg, nil); err != nil {
+		t.Fatalf("EnsureReady() with cancelled context error = %v", err)
+	}
+	if entries, err := os.ReadDir(emptyDir); err != nil || len(entries) != 0 {
+		t.Fatalf("expected empty dataDir after FTS-only Run/EnsureReady, got entries=%v err=%v", entries, err)
 	}
 }

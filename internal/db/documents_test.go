@@ -357,3 +357,82 @@ func TestInsertDocumentWithVector(t *testing.T) {
 		t.Errorf("expected to find inserted vector")
 	}
 }
+
+func TestUpdateDocument_UpdatesContentAndDeletesStaleVector(t *testing.T) {
+	database := testDBWithVectors(t, 4)
+	if _, err := database.CreateCollection("throwaway"); err != nil {
+		t.Fatal(err)
+	}
+	c, err := database.CreateCollection("docs")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	vec1 := []float32{1.0, 0.0, 0.0, 0.0}
+	vec2 := []float32{0.0, 1.0, 0.0, 0.0}
+	meta1 := `{"tags":["keep"]}`
+	meta2 := `{"tags":["alpha"]}`
+	doc1, err := database.InsertDocumentWithVector(c.ID, "sibling doc stays vectorized", &meta1, vec1)
+	if err != nil {
+		t.Fatal(err)
+	}
+	doc2, err := database.InsertDocumentWithVector(c.ID, "oldterm content", &meta2, vec2)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	newMeta := `{"tags":["beta"]}`
+	if err := database.UpdateDocument(doc2.ID, c.ID, "newterm content", &newMeta); err != nil {
+		t.Fatalf("UpdateDocument() error = %v", err)
+	}
+	updated, err := database.GetDocumentByID(doc2.ID)
+	if err != nil {
+		t.Fatalf("GetDocumentByID() error = %v", err)
+	}
+	if updated == nil || updated.Content != "newterm content" || updated.Metadata == nil || *updated.Metadata != newMeta {
+		t.Fatalf("unexpected updated document: %+v", updated)
+	}
+
+	results, err := database.SearchVectors(c.ID, vec2, nil, 5)
+	if err != nil {
+		t.Fatalf("SearchVectors() error = %v", err)
+	}
+	if len(results) != 1 || results[0].ID != doc1.ID {
+		t.Fatalf("expected only sibling doc %d vector to remain, got %+v", doc1.ID, results)
+	}
+
+	ftsResults, err := database.SearchFTS(c.ID, "newterm", nil, 5)
+	if err != nil {
+		t.Fatalf("SearchFTS() error = %v", err)
+	}
+	if len(ftsResults) != 1 || ftsResults[0].ID != doc2.ID {
+		t.Fatalf("expected FTS index to reflect updated content for doc %d, got %+v", doc2.ID, ftsResults)
+	}
+}
+
+func TestUpdateDocument_WithoutVectorTable(t *testing.T) {
+	database := testDB(t)
+	c, err := database.CreateCollection("docs")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	meta := `{"tags":["alpha"]}`
+	doc, err := database.InsertDocument(c.ID, "initial text", &meta)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	newMeta := `{"tags":["beta"]}`
+	if err := database.UpdateDocument(doc.ID, c.ID, "revised text", &newMeta); err != nil {
+		t.Fatalf("UpdateDocument() without docs_vec error = %v", err)
+	}
+
+	ftsResults, err := database.SearchFTS(c.ID, "revised", nil, 5)
+	if err != nil {
+		t.Fatalf("SearchFTS() error = %v", err)
+	}
+	if len(ftsResults) != 1 || ftsResults[0].ID != doc.ID {
+		t.Fatalf("expected updated document in FTS results, got %+v", ftsResults)
+	}
+}

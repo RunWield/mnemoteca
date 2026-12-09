@@ -33,7 +33,8 @@ All ML inference runs locally via ONNX Runtime. No cloud APIs needed.
 Configuration:
   Mnemoteca reads ~/.config/mnemoteca/config.yaml by default.
   Set MNEMOTECA_CONFIG=/path/to/config.yaml to use another config file.
-  Set MNEMOTECA_DB_PATH=/path/to/mnemoteca.db to override the database path.`,
+  Set MNEMOTECA_DB_PATH=/path/to/mnemoteca.db to override the database path.
+  Set MNEMOTECA_FTS_ONLY=1 to disable embedding/reranker models and run FTS-only.`,
 
 	// Run is called when the command is executed with no subcommands.
 	// This is a good place for a welcome message or default behavior.

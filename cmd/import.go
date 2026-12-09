@@ -104,23 +104,25 @@ Examples:
 		}
 		defer database.Close() //nolint:errcheck
 
-		vectorDimension := cfg.Embedding.Dimensions
-		if dirFlag != "" {
-			if inferredDimension, err := inferImportDirVectorDimension(dirFlag); err != nil {
-				return err
-			} else if inferredDimension > 0 {
-				vectorDimension = inferredDimension
+		if cfg.Embedding.Enabled {
+			vectorDimension := cfg.Embedding.Dimensions
+			if dirFlag != "" {
+				if inferredDimension, err := inferImportDirVectorDimension(dirFlag); err != nil {
+					return err
+				} else if inferredDimension > 0 {
+					vectorDimension = inferredDimension
+				}
+			} else {
+				if inferredDimension, err := inferImportFileVectorDimension(args[0]); err != nil {
+					return err
+				} else if inferredDimension > 0 {
+					vectorDimension = inferredDimension
+				}
 			}
-		} else {
-			if inferredDimension, err := inferImportFileVectorDimension(args[0]); err != nil {
-				return err
-			} else if inferredDimension > 0 {
-				vectorDimension = inferredDimension
-			}
-		}
 
-		if err := database.EnsureVectorTable(vectorDimension); err != nil {
-			return fmt.Errorf("ensuring vector table: %w", err)
+			if err := database.EnsureVectorTable(vectorDimension); err != nil {
+				return fmt.Errorf("ensuring vector table: %w", err)
+			}
 		}
 
 		// Create a lazy embedder that initializes ONNX Runtime and loads the
@@ -130,14 +132,17 @@ Examples:
 			embedder    embedding.Embedder
 			embedderErr error
 		)
-		lazyEmbedFn := func(content string) ([]float32, error) {
-			embedOnce.Do(func() {
-				embedder, _, embedderErr = openEmbedder(context.Background())
-			})
-			if embedderErr != nil {
-				return nil, embedderErr
+		var lazyEmbedFn backup.EmbedFunc
+		if cfg.Embedding.Enabled {
+			lazyEmbedFn = func(content string) ([]float32, error) {
+				embedOnce.Do(func() {
+					embedder, _, embedderErr = openEmbedder(context.Background())
+				})
+				if embedderErr != nil {
+					return nil, embedderErr
+				}
+				return embedder.EmbedDocument(content)
 			}
-			return embedder.EmbedDocument(content)
 		}
 		// Schedule cleanup of embedder if it was initialized.
 		defer func() {
@@ -146,11 +151,17 @@ Examples:
 			}
 		}()
 
+		importOpts := backup.ImportCollectionOptions{
+			OverrideName:        nameFlag,
+			EmbedFn:             lazyEmbedFn,
+			AllowMissingVectors: !cfg.Embedding.Enabled,
+			SkipVectors:         !cfg.Embedding.Enabled,
+		}
 		if dirFlag != "" {
-			return importDir(cmd, database, dirFlag, nameFlag, lazyEmbedFn)
+			return importDir(cmd, database, dirFlag, importOpts)
 		}
 
-		return importFile(cmd, database, args[0], nameFlag, lazyEmbedFn)
+		return importFile(cmd, database, args[0], importOpts)
 	},
 }
 
@@ -223,19 +234,19 @@ func inferImportDirVectorDimension(dirPath string) (int, error) {
 }
 
 // importFile imports a single JSONL file into the database.
-func importFile(cmd *cobra.Command, database *db.DB, filePath, overrideName string, embedFn backup.EmbedFunc) error {
+func importFile(cmd *cobra.Command, database *db.DB, filePath string, opts backup.ImportCollectionOptions) error {
 	f, err := os.Open(filePath)
 	if err != nil {
 		return fmt.Errorf("opening file %s: %w", filePath, err)
 	}
 	defer f.Close() //nolint:errcheck
 
-	header, count, err := backup.ImportCollection(f, database, overrideName, embedFn)
+	header, count, err := backup.ImportCollectionWithOptions(f, database, opts)
 	if err != nil {
 		return err
 	}
 
-	collectionName := overrideName
+	collectionName := opts.OverrideName
 	if collectionName == "" && header != nil {
 		collectionName = header.Collection
 	}
@@ -245,7 +256,7 @@ func importFile(cmd *cobra.Command, database *db.DB, filePath, overrideName stri
 }
 
 // importDir imports all .jsonl files from a directory.
-func importDir(cmd *cobra.Command, database *db.DB, dirPath, overrideName string, embedFn backup.EmbedFunc) error {
+func importDir(cmd *cobra.Command, database *db.DB, dirPath string, opts backup.ImportCollectionOptions) error {
 	entries, err := os.ReadDir(dirPath)
 	if err != nil {
 		return fmt.Errorf("reading directory %s: %w", dirPath, err)
@@ -270,14 +281,14 @@ func importDir(cmd *cobra.Command, database *db.DB, dirPath, overrideName string
 			return fmt.Errorf("opening file %s: %w", filePath, err)
 		}
 
-		header, count, err := backup.ImportCollection(f, database, overrideName, embedFn)
+		header, count, err := backup.ImportCollectionWithOptions(f, database, opts)
 		f.Close() //nolint:errcheck
 
 		if err != nil {
 			return fmt.Errorf("importing %s: %w", filePath, err)
 		}
 
-		collectionName := overrideName
+		collectionName := opts.OverrideName
 		if collectionName == "" && header != nil {
 			collectionName = header.Collection
 		}

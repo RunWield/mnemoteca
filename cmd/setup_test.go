@@ -139,3 +139,62 @@ func TestSetupCmdAlreadyReadyLeavesLegacyMnemosyneSentinelsUnchanged(t *testing.
 		}
 	}
 }
+
+func TestSetupCmd_FTSOnlyModeSkipsModelsAndONNX(t *testing.T) {
+	dataDir := t.TempDir()
+	emptyCfg := filepath.Join(t.TempDir(), "empty.yaml")
+	if err := os.WriteFile(emptyCfg, []byte(""), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("XDG_DATA_HOME", dataDir)
+	t.Setenv("LOCALAPPDATA", dataDir)
+	t.Setenv("MNEMOTECA_CONFIG", emptyCfg)
+	t.Setenv("MNEMOTECA_FTS_ONLY", "1")
+
+	runSetup := func() string {
+		t.Helper()
+		oldStdout := os.Stdout
+		r, w, err := os.Pipe()
+		if err != nil {
+			t.Fatal(err)
+		}
+		os.Stdout = w
+		rootCmd.SetArgs([]string{"setup"})
+		execErr := rootCmd.Execute()
+		w.Close() //nolint:errcheck
+		os.Stdout = oldStdout
+		var out bytes.Buffer
+		_, _ = io.Copy(&out, r)
+		if execErr != nil {
+			t.Fatalf("setup in FTS-only mode failed: %v\noutput:\n%s", execErr, out.String())
+		}
+		return out.String()
+	}
+
+	output := runSetup()
+	for _, want := range []string{
+		"ONNX Runtime:     disabled",
+		"Embedding model:  disabled",
+		"Reranker model:   disabled",
+	} {
+		if !strings.Contains(output, want) {
+			t.Fatalf("expected %q in setup output, got:\n%s", want, output)
+		}
+	}
+	if entries, err := os.ReadDir(dataDir); err != nil || len(entries) != 0 {
+		t.Fatalf("expected empty dataDir in FTS-only mode, got entries=%v err=%v", entries, err)
+	}
+
+	// Pre-existing ONNX Runtime on disk must still report disabled in FTS-only mode.
+	libPath := filepath.Join(dataDir, "mnemoteca", "lib", setup.OnnxRuntimeLibNameForTest())
+	if err := os.MkdirAll(filepath.Dir(libPath), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(libPath, []byte("fake"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	output = runSetup()
+	if !strings.Contains(output, "ONNX Runtime:     disabled") {
+		t.Fatalf("expected ONNX Runtime: disabled even with existing library, got:\n%s", output)
+	}
+}

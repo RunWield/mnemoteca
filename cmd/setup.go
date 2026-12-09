@@ -63,8 +63,16 @@ func printStatus(s setup.Status) {
 		}
 		return "missing"
 	}
-	fmt.Printf("  ONNX Runtime:     %s\n", check(s.OnnxRuntimeInstalled))
-	fmt.Printf("  Embedding model:  %s%s\n", check(s.EmbeddingModelReady), autoInstallSuffix(s.EmbeddingAutoInstall))
+	if !s.NeedsONNX() {
+		fmt.Println("  ONNX Runtime:     disabled")
+	} else {
+		fmt.Printf("  ONNX Runtime:     %s\n", check(s.OnnxRuntimeInstalled))
+	}
+	if !s.EmbeddingEnabled {
+		fmt.Println("  Embedding model:  disabled")
+	} else {
+		fmt.Printf("  Embedding model:  %s%s\n", check(s.EmbeddingModelReady), autoInstallSuffix(s.EmbeddingAutoInstall))
+	}
 	if !s.RerankerEnabled {
 		fmt.Println("  Reranker model:   disabled")
 		return

@@ -113,11 +113,21 @@ If --name is not provided, the current directory name is used.`,
 		if cmd.Flags().Changed("fusion") {
 			fusion = fusionFlag
 		}
-		if (ftsOnlyFlag || vectorOnlyFlag) && !cmd.Flags().Changed("fusion") {
-			fusion = search.FusionRRF
-		}
 		if fusion != search.FusionRRF && fusion != search.FusionVectorBM25 {
 			return fmt.Errorf("invalid fusion %q (expected %q or %q)", fusion, search.FusionRRF, search.FusionVectorBM25)
+		}
+		if !cfg.Embedding.Enabled {
+			if vectorOnlyFlag {
+				return fmt.Errorf("cannot use --vector-only when embeddings are disabled (FTS-only mode)")
+			}
+			if cmd.Flags().Changed("fusion") && fusionFlag == search.FusionVectorBM25 {
+				return fmt.Errorf("cannot use --fusion %s when embeddings are disabled (FTS-only mode)", search.FusionVectorBM25)
+			}
+			ftsOnlyFlag = true
+			fusion = search.FusionRRF
+			noRerankFlag = true
+		} else if (ftsOnlyFlag || vectorOnlyFlag) && !cmd.Flags().Changed("fusion") {
+			fusion = search.FusionRRF
 		}
 		if fusion == search.FusionVectorBM25 && ftsOnlyFlag {
 			return fmt.Errorf("--fusion %s cannot be used with --fts-only", search.FusionVectorBM25)
@@ -135,7 +145,7 @@ If --name is not provided, the current directory name is used.`,
 		}
 
 		useVector := !ftsOnlyFlag
-		useReranker := !noRerankFlag
+		useReranker := !noRerankFlag && cfg.Reranker.Enabled
 
 		var embedder embedding.Embedder
 		if useVector || useReranker {
