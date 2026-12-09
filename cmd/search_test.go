@@ -150,8 +150,79 @@ func TestSearchCmd_FTSOnlyMode_EndToEndWithoutModels(t *testing.T) {
 		t.Fatal(err)
 	}
 	rawStr := string(rawExport)
-	if !strings.Contains(rawStr, `"doc_count":1`) || strings.Contains(rawStr, `"embedding"`) {
-		t.Fatalf("expected FTS-only export without embeddings, got:\n%s", rawStr)
+	if !strings.Contains(rawStr, `"doc_count":1`) || strings.Contains(rawStr, `"vector"`) {
+		t.Fatalf("expected FTS-only export without vectors, got:\n%s", rawStr)
+	}
+
+	// Verify docs_vec was never created in FTS-only mode.
+	database, err := openDB()
+	if err != nil {
+		t.Fatal(err)
+	}
+	var vecTables int
+	if err := database.Conn().QueryRow("SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name='docs_vec'").Scan(&vecTables); err != nil {
+		t.Fatal(err)
+	}
+	_ = database.Close()
+	if vecTables != 0 {
+		t.Fatalf("expected no docs_vec table in FTS-only DB, got %d", vecTables)
+	}
+
+	// Importing a JSONL backup that contains vectors succeeds in FTS-only mode without docs_vec.
+	vectorJSONL := filepath.Join(tmpDir, "with-vectors.jsonl")
+	vectorContent := "{\"version\":1,\"exported_at\":\"2026-12-09T00:00:00Z\",\"collection\":\"vec_src\",\"embedding_dim\":4,\"doc_count\":1}\n" +
+		"{\"content\":\"imported vectorless fallback text\",\"metadata\":\"{\\\"tags\\\":[\\\"gamma\\\"]}\",\"original_document_id\":1,\"vector\":[0.1,0.2,0.3,0.4]}\n"
+	if err := os.WriteFile(vectorJSONL, []byte(vectorContent), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	resetCommandFlagsForTest(t, importCmd, map[string]string{"name": "", "dir": "", "agent": "", "global": "false", "dry-run": "false", "include-user": "false"}, "path")
+	runCmd("import", "--name", "docs_from_vec", vectorJSONL)
+	importedOut := runCmd("search", "--name", "docs_from_vec", "--format", "json", "vectorless")
+	var importedParsed searchJSONOutput
+	if err := json.Unmarshal([]byte(importedOut), &importedParsed); err != nil {
+		t.Fatalf("parse vector-backup search JSON %q: %v", importedOut, err)
+	}
+	if importedParsed.Count != 1 {
+		t.Fatalf("expected imported vectorless document in search results, got %+v", importedParsed)
+	}
+
+	// Exporting a DB with pre-existing vectors skips vectors by default, unless --no-embeddings=false.
+	vecDB, err := openDB()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := vecDB.EnsureVectorTable(4); err != nil {
+		t.Fatal(err)
+	}
+	vecCol, _, err := vecDB.GetOrCreateCollection("prevec")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := vecDB.InsertDocumentWithVector(vecCol.ID, "pre-vectorized entry", nil, []float32{0.5, 0.5, 0.5, 0.5}); err != nil {
+		t.Fatal(err)
+	}
+	_ = vecDB.Close()
+
+	defaultVecExport := filepath.Join(tmpDir, "prevec-default.jsonl")
+	resetExportFlagsForTest(t)
+	runCmd("export", "--name", "prevec", "--output", defaultVecExport)
+	defaultVecRaw, err := os.ReadFile(defaultVecExport)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(string(defaultVecRaw), `"vector"`) {
+		t.Fatalf("expected default FTS-only export to omit vectors, got:\n%s", string(defaultVecRaw))
+	}
+
+	explicitVecExport := filepath.Join(tmpDir, "prevec-with-vectors.jsonl")
+	resetExportFlagsForTest(t)
+	runCmd("export", "--name", "prevec", "--no-embeddings=false", "--output", explicitVecExport)
+	explicitVecRaw, err := os.ReadFile(explicitVecExport)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(explicitVecRaw), `"vector":[0.5,0.5,0.5,0.5]`) {
+		t.Fatalf("expected --no-embeddings=false to export existing vectors, got:\n%s", string(explicitVecRaw))
 	}
 
 	resetCommandFlagsForTest(t, importCmd, map[string]string{"name": "", "dir": "", "agent": "", "global": "false", "dry-run": "false", "include-user": "false"}, "path")
@@ -201,15 +272,32 @@ func TestSearchCmd_FTSOnlyMode_RejectsVectorModes(t *testing.T) {
 		t.Fatalf("init failed: %v", err)
 	}
 
-	for _, args := range [][]string{
-		{"search", "--name", "docs", "--vector-only", "alpha"},
-		{"search", "--name", "docs", "--fusion", "vector-bm25", "alpha"},
+	for _, tc := range []struct {
+		args []string
+		want string
+	}{
+		{
+			args: []string{"search", "--name", "docs", "--vector-only", "alpha"},
+			want: "cannot use --vector-only when embeddings are disabled",
+		},
+		{
+			args: []string{"search", "--name", "docs", "--fusion", "vector-bm25", "alpha"},
+			want: "cannot use --fusion vector-bm25 when embeddings are disabled",
+		},
+		{
+			args: []string{"search", "--name", "docs", "--fusion", "bogus", "alpha"},
+			want: "invalid fusion",
+		},
 	} {
 		resetSearchFlagsForTest(t)
 		outBuf.Reset()
-		rootCmd.SetArgs(args)
-		if err := rootCmd.Execute(); err == nil {
-			t.Fatalf("expected error for %v in FTS-only mode", args)
+		rootCmd.SetArgs(tc.args)
+		err := rootCmd.Execute()
+		if err == nil {
+			t.Fatalf("expected error for %v in FTS-only mode", tc.args)
+		}
+		if !strings.Contains(err.Error(), tc.want) {
+			t.Fatalf("args %v error = %q, want substring %q", tc.args, err.Error(), tc.want)
 		}
 	}
 }

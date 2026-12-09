@@ -505,26 +505,45 @@ func TestFTSOnlyModeConfig(t *testing.T) {
 		t.Fatal("expected Embedding.Enabled to default to true")
 	}
 
-	cfgPath := filepath.Join(t.TempDir(), "fts.yaml")
-	if err := os.WriteFile(cfgPath, []byte("embedding:\n  enabled: false\n"), 0644); err != nil {
+	// Non-truthy env values must keep YAML embedding and reranker settings intact.
+	enabledCfgPath := filepath.Join(t.TempDir(), "enabled.yaml")
+	if err := os.WriteFile(enabledCfgPath, []byte("embedding:\n  enabled: true\nreranker:\n  enabled: true\n"), 0644); err != nil {
 		t.Fatal(err)
 	}
-	t.Setenv(envConfigPath, cfgPath)
-	cfg, err := Load()
-	if err != nil {
-		t.Fatalf("Load() with embedding.enabled=false error = %v", err)
-	}
-	if cfg.Embedding.Enabled {
-		t.Fatal("expected embedding.enabled=false from YAML")
+	t.Setenv(envConfigPath, enabledCfgPath)
+	for _, envVal := range []string{"", "0", "false"} {
+		t.Setenv("MNEMOTECA_FTS_ONLY", envVal)
+		cfg, err := Load()
+		if err != nil {
+			t.Fatalf("Load() with MNEMOTECA_FTS_ONLY=%q error = %v", envVal, err)
+		}
+		if !cfg.Embedding.Enabled || !cfg.Reranker.Enabled {
+			t.Fatalf("expected MNEMOTECA_FTS_ONLY=%q to preserve embedding & reranker, got %+v %+v", envVal, cfg.Embedding, cfg.Reranker)
+		}
 	}
 
-	t.Setenv(envConfigPath, emptyCfgPath)
+	// MNEMOTECA_FTS_ONLY=1 overrides YAML values (even when both are enabled in YAML).
 	t.Setenv("MNEMOTECA_FTS_ONLY", "1")
-	cfg, err = Load()
+	cfg, err := Load()
 	if err != nil {
 		t.Fatalf("Load() with MNEMOTECA_FTS_ONLY=1 error = %v", err)
 	}
 	if cfg.Embedding.Enabled || cfg.Reranker.Enabled {
-		t.Fatalf("expected MNEMOTECA_FTS_ONLY=1 to disable embedding and reranker, got %+v %+v", cfg.Embedding, cfg.Reranker)
+		t.Fatalf("expected MNEMOTECA_FTS_ONLY=1 to override YAML embedding and reranker, got %+v %+v", cfg.Embedding, cfg.Reranker)
+	}
+
+	// Disabling embedding in YAML must also disable reranker even when reranker.enabled: true.
+	t.Setenv("MNEMOTECA_FTS_ONLY", "")
+	ftsYamlPath := filepath.Join(t.TempDir(), "fts.yaml")
+	if err := os.WriteFile(ftsYamlPath, []byte("embedding:\n  enabled: false\nreranker:\n  enabled: true\n"), 0644); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv(envConfigPath, ftsYamlPath)
+	cfg, err = Load()
+	if err != nil {
+		t.Fatalf("Load() with embedding.enabled=false error = %v", err)
+	}
+	if cfg.Embedding.Enabled || cfg.Reranker.Enabled {
+		t.Fatalf("expected embedding.enabled=false in YAML to disable both embedding and reranker, got %+v %+v", cfg.Embedding, cfg.Reranker)
 	}
 }

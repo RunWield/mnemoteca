@@ -77,15 +77,17 @@ func Check(dataDir string, cfg *config.Config) Status {
 		cfg = config.DefaultConfig()
 	}
 
-	libPath := filepath.Join(dataDir, "lib", onnxRuntimeLibName())
-	if _, err := os.Stat(libPath); err == nil {
-		s.OnnxRuntimeInstalled = true
+	s.EmbeddingEnabled = cfg.Embedding.Enabled
+	s.RerankerEnabled = cfg.Reranker.Enabled
+	if s.NeedsONNX() {
+		libPath := filepath.Join(dataDir, "lib", onnxRuntimeLibName())
+		if _, err := os.Stat(libPath); err == nil {
+			s.OnnxRuntimeInstalled = true
+		}
 	}
 
-	s.EmbeddingEnabled = cfg.Embedding.Enabled
 	s.EmbeddingAutoInstall = cfg.Embedding.Enabled && configuredModelIsDefault(dataDir, cfg.Embedding.ModelPath, EmbeddingModel)
 	s.RerankerAutoInstall = cfg.Reranker.Enabled && configuredModelIsDefault(dataDir, cfg.Reranker.ModelPath, RerankerModel)
-	s.RerankerEnabled = cfg.Reranker.Enabled
 	s.EmbeddingModelReady = !cfg.Embedding.Enabled || configuredEmbeddingReady(cfg)
 	s.RerankerModelReady = !cfg.Reranker.Enabled || configuredRerankerReady(cfg)
 	return s

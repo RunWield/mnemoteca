@@ -10,6 +10,7 @@ import (
 
 	"github.com/RunWield/mnemoteca/internal/backup"
 	"github.com/RunWield/mnemoteca/internal/db"
+	"github.com/spf13/pflag"
 )
 
 func TestExportCmd_NoFlags(t *testing.T) {
@@ -210,4 +211,7 @@ func resetExportFlagsForTest(t *testing.T) {
 			t.Fatalf("reset flag %s: %v", name, err)
 		}
 	}
+	exportCmd.Flags().VisitAll(func(f *pflag.Flag) {
+		f.Changed = false
+	})
 }

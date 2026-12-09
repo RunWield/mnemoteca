@@ -348,6 +348,9 @@ func applyEnvOverrides(cfg *Config) {
 		cfg.Embedding.Enabled = false
 		cfg.Reranker.Enabled = false
 	}
+	if !cfg.Embedding.Enabled {
+		cfg.Reranker.Enabled = false
+	}
 }
 
 func isTruthyEnv(value string) bool {

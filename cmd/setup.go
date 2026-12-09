@@ -63,7 +63,7 @@ func printStatus(s setup.Status) {
 		}
 		return "missing"
 	}
-	if !s.NeedsONNX() && !s.OnnxRuntimeInstalled {
+	if !s.NeedsONNX() {
 		fmt.Println("  ONNX Runtime:     disabled")
 	} else {
 		fmt.Printf("  ONNX Runtime:     %s\n", check(s.OnnxRuntimeInstalled))

@@ -113,23 +113,21 @@ If --name is not provided, the current directory name is used.`,
 		if cmd.Flags().Changed("fusion") {
 			fusion = fusionFlag
 		}
+		if fusion != search.FusionRRF && fusion != search.FusionVectorBM25 {
+			return fmt.Errorf("invalid fusion %q (expected %q or %q)", fusion, search.FusionRRF, search.FusionVectorBM25)
+		}
 		if !cfg.Embedding.Enabled {
 			if vectorOnlyFlag {
-				return fmt.Errorf("--vector-only cannot be used when embeddings are disabled")
+				return fmt.Errorf("cannot use --vector-only when embeddings are disabled (FTS-only mode)")
 			}
 			if cmd.Flags().Changed("fusion") && fusionFlag == search.FusionVectorBM25 {
-				return fmt.Errorf("--fusion %s cannot be used when embeddings are disabled", search.FusionVectorBM25)
+				return fmt.Errorf("cannot use --fusion %s when embeddings are disabled (FTS-only mode)", search.FusionVectorBM25)
 			}
 			ftsOnlyFlag = true
 			fusion = search.FusionRRF
-			if !cfg.Reranker.Enabled {
-				noRerankFlag = true
-			}
+			noRerankFlag = true
 		} else if (ftsOnlyFlag || vectorOnlyFlag) && !cmd.Flags().Changed("fusion") {
 			fusion = search.FusionRRF
-		}
-		if fusion != search.FusionRRF && fusion != search.FusionVectorBM25 {
-			return fmt.Errorf("invalid fusion %q (expected %q or %q)", fusion, search.FusionRRF, search.FusionVectorBM25)
 		}
 		if fusion == search.FusionVectorBM25 && ftsOnlyFlag {
 			return fmt.Errorf("--fusion %s cannot be used with --fts-only", search.FusionVectorBM25)

@@ -49,7 +49,7 @@ Examples:
 		if err != nil {
 			return fmt.Errorf("loading config: %w", err)
 		}
-		if !cfg.Embedding.Enabled {
+		if !cfg.Embedding.Enabled && !cmd.Flags().Changed("no-embeddings") {
 			noEmbeddings = true
 		}
 

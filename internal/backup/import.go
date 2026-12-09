@@ -21,6 +21,7 @@ type ImportCollectionOptions struct {
 	OverrideName        string
 	EmbedFn             EmbedFunc
 	AllowMissingVectors bool
+	SkipVectors         bool
 }
 
 // ImportCollection reads a JSONL file and inserts documents into the database.
@@ -83,8 +84,10 @@ func ImportCollectionWithOptions(r io.Reader, database *db.DB, opts ImportCollec
 			return &header, imported, fmt.Errorf("parsing document at line %d: %w", imported+2, err)
 		}
 
-		// Auto-embed if vector is missing and embedder is available.
-		if len(doc.Vector) == 0 && opts.EmbedFn != nil {
+		if opts.SkipVectors {
+			doc.Vector = nil
+		} else if len(doc.Vector) == 0 && opts.EmbedFn != nil {
+			// Auto-embed if vector is missing and embedder is available.
 			vec, err := opts.EmbedFn(doc.Content)
 			if err != nil {
 				return &header, imported, fmt.Errorf("embedding document at line %d: %w", imported+2, err)
