@@ -1,6 +1,13 @@
 # Changelog
 
-## Unreleased
+## v0.4.0 (2026-12-09)
+
+### Added
+
+- Add FTS-only mode configured via `embedding.enabled: false` in config YAML or
+  `MNEMOTECA_FTS_ONLY=1` in the environment so `setup`, `add`, `update`, `search`,
+  `export`, `import`, and `--agent claude` run on SQLite FTS5 without ONNX
+  Runtime or embedding model downloads.
 
 ### Changed
 
