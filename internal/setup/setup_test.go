@@ -112,3 +112,24 @@ func TestCheck_DefaultJinaRequiresExternalWeights(t *testing.T) {
 		t.Fatalf("default Jina should be ready without a reranker: %+v", status)
 	}
 }
+
+func TestCheck_FTSOnlyNeedsNoModelsOrONNX(t *testing.T) {
+	dataDir := t.TempDir()
+	cfg := testConfig(dataDir)
+	cfg.Embedding.Enabled = false
+	cfg.Reranker.Enabled = false
+
+	status := Check(dataDir, cfg)
+	if status.NeedsONNX() {
+		t.Fatalf("expected NeedsONNX() to be false in FTS-only mode: %+v", status)
+	}
+	if !status.Ready() || status.OnnxRuntimeInstalled || !status.EmbeddingModelReady || status.EmbeddingAutoInstall || !status.RerankerModelReady {
+		t.Fatalf("expected FTS-only Check() to report Ready() without ONNX or models: %+v", status)
+	}
+	if err := Run(t.Context(), dataDir, cfg, nil); err != nil {
+		t.Fatalf("Run() error = %v", err)
+	}
+	if err := EnsureReady(t.Context(), dataDir, cfg, nil); err != nil {
+		t.Fatalf("EnsureReady() error = %v", err)
+	}
+}

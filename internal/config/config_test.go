@@ -491,3 +491,40 @@ func TestDefaultConfigMatchesJinaProfile(t *testing.T) {
 		t.Fatal("example config differs from built-in model/search defaults")
 	}
 }
+
+func TestFTSOnlyModeConfig(t *testing.T) {
+	emptyCfgPath := filepath.Join(t.TempDir(), "empty.yaml")
+	if err := os.WriteFile(emptyCfgPath, []byte(""), 0644); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv(envConfigPath, emptyCfgPath)
+	t.Setenv("MNEMOTECA_FTS_ONLY", "")
+
+	defaults := DefaultConfig()
+	if !defaults.Embedding.Enabled {
+		t.Fatal("expected Embedding.Enabled to default to true")
+	}
+
+	cfgPath := filepath.Join(t.TempDir(), "fts.yaml")
+	if err := os.WriteFile(cfgPath, []byte("embedding:\n  enabled: false\n"), 0644); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv(envConfigPath, cfgPath)
+	cfg, err := Load()
+	if err != nil {
+		t.Fatalf("Load() with embedding.enabled=false error = %v", err)
+	}
+	if cfg.Embedding.Enabled {
+		t.Fatal("expected embedding.enabled=false from YAML")
+	}
+
+	t.Setenv(envConfigPath, emptyCfgPath)
+	t.Setenv("MNEMOTECA_FTS_ONLY", "1")
+	cfg, err = Load()
+	if err != nil {
+		t.Fatalf("Load() with MNEMOTECA_FTS_ONLY=1 error = %v", err)
+	}
+	if cfg.Embedding.Enabled || cfg.Reranker.Enabled {
+		t.Fatalf("expected MNEMOTECA_FTS_ONLY=1 to disable embedding and reranker, got %+v %+v", cfg.Embedding, cfg.Reranker)
+	}
+}

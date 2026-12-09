@@ -74,8 +74,18 @@ func importClaudeAgent(cmd *cobra.Command, opts importAgentOptions) error {
 	}
 	defer database.Close() //nolint:errcheck
 
-	if err := database.EnsureVectorTable(cfg.Embedding.Dimensions); err != nil {
-		return fmt.Errorf("ensuring vector table: %w", err)
+	var embedFunc func(string) ([]float32, error)
+	if cfg.Embedding.Enabled {
+		if err := database.EnsureVectorTable(cfg.Embedding.Dimensions); err != nil {
+			return fmt.Errorf("ensuring vector table: %w", err)
+		}
+
+		embedder, _, err := openEmbedder(cmd.Context())
+		if err != nil {
+			return fmt.Errorf("loading embedding model: %w", err)
+		}
+		defer embedder.Close() //nolint:errcheck
+		embedFunc = embedder.EmbedDocument
 	}
 
 	collection, created, err := database.GetOrCreateCollection(collectionName)
@@ -88,18 +98,10 @@ func importClaudeAgent(cmd *cobra.Command, opts importAgentOptions) error {
 		cmd.Printf("\nAppending to existing collection %q.\n", collectionName)
 	}
 
-	embedder, _, err := openEmbedder(cmd.Context())
-	if err != nil {
-		return fmt.Errorf("loading embedding model: %w", err)
-	}
-	defer embedder.Close() //nolint:errcheck
-
 	var totalChunks int
 	var importedFiles int
 	for _, source := range sources {
-		n, err := importClaudeMemorySource(database, collection.ID, source, func(content string) ([]float32, error) {
-			return embedder.EmbedDocument(content)
-		})
+		n, err := importClaudeMemorySource(database, collection.ID, source, embedFunc)
 		if err != nil {
 			return err
 		}
@@ -228,6 +230,12 @@ func importClaudeMemorySource(database *db.DB, collectionID int64, source claude
 	metadata := string(metadataBytes)
 
 	for i, chunk := range chunks {
+		if embed == nil {
+			if _, err := database.InsertDocument(collectionID, chunk, &metadata); err != nil {
+				return i, fmt.Errorf("inserting %s chunk %d: %w", source.Path, i+1, err)
+			}
+			continue
+		}
 		vec, err := embed(chunk)
 		if err != nil {
 			return i, fmt.Errorf("embedding %s chunk %d: %w", source.Path, i+1, err)

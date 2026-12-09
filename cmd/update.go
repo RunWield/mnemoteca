@@ -8,6 +8,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/RunWield/mnemoteca/internal/config"
 	"github.com/spf13/cobra"
 )
 
@@ -91,23 +92,33 @@ is preserved.`,
 
 		preview := doc.Content
 		if hasContent {
-			embedder, cfg, err := openEmbedder(cmd.Context())
+			cfg, err := config.Load()
 			if err != nil {
-				return fmt.Errorf("loading embedding model: %w", err)
+				return fmt.Errorf("loading config: %w", err)
 			}
-			defer embedder.Close() //nolint:errcheck
+			if !cfg.Embedding.Enabled {
+				if err := database.UpdateDocument(id, collection.ID, replacementContent, metadata); err != nil {
+					return fmt.Errorf("updating document: %w", err)
+				}
+			} else {
+				embedder, cfg, err := openEmbedder(cmd.Context())
+				if err != nil {
+					return fmt.Errorf("loading embedding model: %w", err)
+				}
+				defer embedder.Close() //nolint:errcheck
 
-			if err := database.EnsureVectorTable(cfg.Embedding.Dimensions); err != nil {
-				return fmt.Errorf("ensuring vector table: %w", err)
-			}
+				if err := database.EnsureVectorTable(cfg.Embedding.Dimensions); err != nil {
+					return fmt.Errorf("ensuring vector table: %w", err)
+				}
 
-			vec, err := embedder.EmbedDocument(replacementContent)
-			if err != nil {
-				return fmt.Errorf("embedding document: %w", err)
-			}
+				vec, err := embedder.EmbedDocument(replacementContent)
+				if err != nil {
+					return fmt.Errorf("embedding document: %w", err)
+				}
 
-			if err := database.UpdateDocumentWithVector(id, collection.ID, replacementContent, metadata, vec); err != nil {
-				return fmt.Errorf("updating document: %w", err)
+				if err := database.UpdateDocumentWithVector(id, collection.ID, replacementContent, metadata, vec); err != nil {
+					return fmt.Errorf("updating document: %w", err)
+				}
 			}
 			preview = replacementContent
 		} else {

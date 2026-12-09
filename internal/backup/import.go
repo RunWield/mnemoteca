@@ -16,6 +16,13 @@ type EmbedFunc func(content string) ([]float32, error)
 // batchSize is the number of documents to insert per transaction.
 const batchSize = 500
 
+// ImportCollectionOptions configures JSONL collection import behavior.
+type ImportCollectionOptions struct {
+	OverrideName        string
+	EmbedFn             EmbedFunc
+	AllowMissingVectors bool
+}
+
 // ImportCollection reads a JSONL file and inserts documents into the database.
 // If overrideName is non-empty, it is used instead of the collection name from
 // the file header. Creates the collection if it doesn't exist.
@@ -23,6 +30,14 @@ const batchSize = 500
 // otherwise documents without vectors cause an error.
 // Returns the header and the number of imported documents.
 func ImportCollection(r io.Reader, database *db.DB, overrideName string, embedFn EmbedFunc) (*Header, int64, error) {
+	return ImportCollectionWithOptions(r, database, ImportCollectionOptions{
+		OverrideName: overrideName,
+		EmbedFn:      embedFn,
+	})
+}
+
+// ImportCollectionWithOptions reads a JSONL file and inserts documents into the database.
+func ImportCollectionWithOptions(r io.Reader, database *db.DB, opts ImportCollectionOptions) (*Header, int64, error) {
 	scanner := bufio.NewScanner(r)
 
 	// Increase scanner buffer for potentially large lines (vectors can be big).
@@ -46,8 +61,8 @@ func ImportCollection(r io.Reader, database *db.DB, overrideName string, embedFn
 
 	// Determine collection name.
 	collectionName := header.Collection
-	if overrideName != "" {
-		collectionName = overrideName
+	if opts.OverrideName != "" {
+		collectionName = opts.OverrideName
 	}
 	if collectionName == "" {
 		return nil, 0, fmt.Errorf("no collection name in header and no override provided")
@@ -69,8 +84,8 @@ func ImportCollection(r io.Reader, database *db.DB, overrideName string, embedFn
 		}
 
 		// Auto-embed if vector is missing and embedder is available.
-		if len(doc.Vector) == 0 && embedFn != nil {
-			vec, err := embedFn(doc.Content)
+		if len(doc.Vector) == 0 && opts.EmbedFn != nil {
+			vec, err := opts.EmbedFn(doc.Content)
 			if err != nil {
 				return &header, imported, fmt.Errorf("embedding document at line %d: %w", imported+2, err)
 			}
@@ -80,7 +95,7 @@ func ImportCollection(r io.Reader, database *db.DB, overrideName string, embedFn
 		batch = append(batch, doc)
 
 		if len(batch) >= batchSize {
-			n, err := insertBatch(database, collection.ID, batch)
+			n, err := insertBatch(database, collection.ID, batch, opts.AllowMissingVectors)
 			imported += n
 			if err != nil {
 				return &header, imported, err
@@ -94,7 +109,7 @@ func ImportCollection(r io.Reader, database *db.DB, overrideName string, embedFn
 
 	// Flush remaining batch.
 	if len(batch) > 0 {
-		n, err := insertBatch(database, collection.ID, batch)
+		n, err := insertBatch(database, collection.ID, batch, opts.AllowMissingVectors)
 		imported += n
 		if err != nil {
 			return &header, imported, err
@@ -104,14 +119,19 @@ func ImportCollection(r io.Reader, database *db.DB, overrideName string, embedFn
 	return &header, imported, nil
 }
 
-// insertBatch inserts a batch of documents with their vectors into the database.
-// Each document is inserted individually using InsertDocumentWithVector which
-// handles its own transaction. Returns the number of successfully inserted documents.
-func insertBatch(database *db.DB, collectionID int64, docs []DocRecord) (int64, error) {
+// insertBatch inserts a batch of documents into the database.
+func insertBatch(database *db.DB, collectionID int64, docs []DocRecord, allowMissingVectors bool) (int64, error) {
 	var inserted int64
 	for i, doc := range docs {
 		if len(doc.Vector) == 0 {
-			return inserted, fmt.Errorf("document %d in batch has no embedding and no embedder was provided", i+1)
+			if !allowMissingVectors {
+				return inserted, fmt.Errorf("document %d in batch has no embedding and no embedder was provided", i+1)
+			}
+			if _, err := database.InsertDocument(collectionID, doc.Content, doc.Metadata); err != nil {
+				return inserted, fmt.Errorf("inserting document %d in batch: %w", i+1, err)
+			}
+			inserted++
+			continue
 		}
 		_, err := database.InsertDocumentWithVector(collectionID, doc.Content, doc.Metadata, doc.Vector)
 		if err != nil {

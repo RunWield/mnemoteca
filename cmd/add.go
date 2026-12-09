@@ -153,14 +153,30 @@ If --name is not provided, the current directory name is used.`,
 		}
 		defer database.Close() //nolint:errcheck
 
-		// Ensure the vector table exists with the configured embedding dimensions.
-		if err := database.EnsureVectorTable(cfg.Embedding.Dimensions); err != nil {
-			return fmt.Errorf("ensuring vector table: %w", err)
-		}
-
 		collection, err := getSelectedCollection(database, collectionName, globalFlag)
 		if err != nil {
 			return err
+		}
+
+		if !cfg.Embedding.Enabled {
+			for i, chunk := range chunks {
+				doc, err := database.InsertDocument(collection.ID, chunk, metadataJSON)
+				if err != nil {
+					return fmt.Errorf("adding document chunk %d: %w", i+1, err)
+				}
+				preview := chunk
+				if len(preview) > 80 {
+					preview = strings.ReplaceAll(preview[:80], "\n", " ") + "..."
+				}
+				cmd.Printf("Added document %d to collection %q (FTS-only)\n", doc.ID, collectionName)
+				cmd.Printf("  %s\n", preview)
+			}
+			return nil
+		}
+
+		// Ensure the vector table exists with the configured embedding dimensions.
+		if err := database.EnsureVectorTable(cfg.Embedding.Dimensions); err != nil {
+			return fmt.Errorf("ensuring vector table: %w", err)
 		}
 
 		// Initialize the embedder to generate a vector for this document.

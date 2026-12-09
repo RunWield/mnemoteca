@@ -139,3 +139,34 @@ func TestSetupCmdAlreadyReadyLeavesLegacyMnemosyneSentinelsUnchanged(t *testing.
 		}
 	}
 }
+
+func TestSetupCmd_FTSOnlyModeSkipsModelsAndONNX(t *testing.T) {
+	dataDir := t.TempDir()
+	emptyCfg := filepath.Join(t.TempDir(), "empty.yaml")
+	if err := os.WriteFile(emptyCfg, []byte(""), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("XDG_DATA_HOME", dataDir)
+	t.Setenv("LOCALAPPDATA", dataDir)
+	t.Setenv("MNEMOTECA_CONFIG", emptyCfg)
+	t.Setenv("MNEMOTECA_FTS_ONLY", "1")
+
+	oldStdout := os.Stdout
+	r, w, err := os.Pipe()
+	if err != nil {
+		t.Fatal(err)
+	}
+	os.Stdout = w
+	rootCmd.SetArgs([]string{"setup"})
+	execErr := rootCmd.Execute()
+	w.Close() //nolint:errcheck
+	os.Stdout = oldStdout
+	var out bytes.Buffer
+	_, _ = io.Copy(&out, r)
+	if execErr != nil {
+		t.Fatalf("setup in FTS-only mode failed: %v\noutput:\n%s", execErr, out.String())
+	}
+	if !strings.Contains(out.String(), "disabled") {
+		t.Fatalf("expected disabled status in setup output, got:\n%s", out.String())
+	}
+}

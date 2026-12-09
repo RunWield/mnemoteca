@@ -113,7 +113,19 @@ If --name is not provided, the current directory name is used.`,
 		if cmd.Flags().Changed("fusion") {
 			fusion = fusionFlag
 		}
-		if (ftsOnlyFlag || vectorOnlyFlag) && !cmd.Flags().Changed("fusion") {
+		if !cfg.Embedding.Enabled {
+			if vectorOnlyFlag {
+				return fmt.Errorf("--vector-only cannot be used when embeddings are disabled")
+			}
+			if cmd.Flags().Changed("fusion") && fusionFlag == search.FusionVectorBM25 {
+				return fmt.Errorf("--fusion %s cannot be used when embeddings are disabled", search.FusionVectorBM25)
+			}
+			ftsOnlyFlag = true
+			fusion = search.FusionRRF
+			if !cfg.Reranker.Enabled {
+				noRerankFlag = true
+			}
+		} else if (ftsOnlyFlag || vectorOnlyFlag) && !cmd.Flags().Changed("fusion") {
 			fusion = search.FusionRRF
 		}
 		if fusion != search.FusionRRF && fusion != search.FusionVectorBM25 {
@@ -135,7 +147,7 @@ If --name is not provided, the current directory name is used.`,
 		}
 
 		useVector := !ftsOnlyFlag
-		useReranker := !noRerankFlag
+		useReranker := !noRerankFlag && cfg.Reranker.Enabled
 
 		var embedder embedding.Embedder
 		if useVector || useReranker {

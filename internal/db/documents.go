@@ -106,6 +106,48 @@ func (db *DB) UpdateDocumentMetadata(id, collectionID int64, metadata *string) e
 	return nil
 }
 
+// UpdateDocument updates content and metadata for an existing document within a collection
+// without generating an embedding. Any stale vector for the document is removed if docs_vec exists.
+func (db *DB) UpdateDocument(id, collectionID int64, content string, metadata *string) error {
+	tx, err := db.conn.Begin()
+	if err != nil {
+		return fmt.Errorf("beginning transaction: %w", err)
+	}
+	defer func() { _ = tx.Rollback() }()
+
+	result, err := tx.Exec(
+		"UPDATE documents SET content = ?, metadata = ? WHERE id = ? AND collection_id = ?",
+		content, metadata, id, collectionID,
+	)
+	if err != nil {
+		return fmt.Errorf("updating document %d: %w", id, err)
+	}
+
+	rows, err := result.RowsAffected()
+	if err != nil {
+		return fmt.Errorf("getting rows affected: %w", err)
+	}
+	if rows == 0 {
+		return fmt.Errorf("document %d not found in collection %d", id, collectionID)
+	}
+
+	var hasVecTable int
+	if err := tx.QueryRow("SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name = 'docs_vec'").Scan(&hasVecTable); err != nil {
+		return fmt.Errorf("checking docs_vec table: %w", err)
+	}
+	if hasVecTable > 0 {
+		if _, err := tx.Exec("DELETE FROM docs_vec WHERE document_id = ?", id); err != nil {
+			return fmt.Errorf("deleting vector for document %d: %w", id, err)
+		}
+	}
+
+	if err := tx.Commit(); err != nil {
+		return fmt.Errorf("committing transaction: %w", err)
+	}
+
+	return nil
+}
+
 // UpdateDocumentWithVector updates document content, metadata, and vector atomically.
 // Returns an error if the document does not exist in the given collection.
 func (db *DB) UpdateDocumentWithVector(id, collectionID int64, content string, metadata *string, embedding []float32) error {

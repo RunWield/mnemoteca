@@ -59,6 +59,7 @@ const (
 
 // EmbeddingConfig configures the embedding model.
 type EmbeddingConfig struct {
+	Enabled        bool          `yaml:"enabled"`
 	ModelPath      string        `yaml:"model_path"`
 	OnnxFile       string        `yaml:"onnx_file"`
 	Dimensions     int           `yaml:"dimensions"`
@@ -134,6 +135,7 @@ func DefaultConfig() *Config {
 		DBPath:         getEnvOrDefault("MNEMOTECA_DB_PATH", filepath.Join(dataDir, "mnemoteca.db")),
 		OnnxRuntimeLib: findONNXRuntimeLib(dataDir),
 		Embedding: EmbeddingConfig{
+			Enabled:         true,
 			ModelPath:       filepath.Join(modelsDir, "jina-embeddings-v5-text-nano-retrieval"),
 			OnnxFile:        "onnx/model.onnx",
 			Dimensions:      768,
@@ -341,6 +343,19 @@ func applyEnvOverrides(cfg *Config) {
 	}
 	if value, ok := os.LookupEnv("MNEMOTECA_DB_PATH"); ok {
 		cfg.DBPath = value
+	}
+	if isTruthyEnv(os.Getenv("MNEMOTECA_FTS_ONLY")) {
+		cfg.Embedding.Enabled = false
+		cfg.Reranker.Enabled = false
+	}
+}
+
+func isTruthyEnv(value string) bool {
+	switch strings.ToLower(strings.TrimSpace(value)) {
+	case "1", "true", "yes", "on":
+		return true
+	default:
+		return false
 	}
 }
 

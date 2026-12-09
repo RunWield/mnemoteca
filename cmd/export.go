@@ -44,10 +44,13 @@ Examples:
 			return fmt.Errorf("cannot use --all with --name or --global")
 		}
 
-		// Ensure vector table exists (needed for the JOIN query).
+		// Ensure vector table exists when exporting vector embeddings.
 		cfg, err := config.Load()
 		if err != nil {
 			return fmt.Errorf("loading config: %w", err)
+		}
+		if !cfg.Embedding.Enabled {
+			noEmbeddings = true
 		}
 
 		database, err := openDB()
@@ -56,8 +59,10 @@ Examples:
 		}
 		defer database.Close() //nolint:errcheck
 
-		if err := database.EnsureVectorTable(cfg.Embedding.Dimensions); err != nil {
-			return fmt.Errorf("ensuring vector table: %w", err)
+		if !noEmbeddings {
+			if err := database.EnsureVectorTable(cfg.Embedding.Dimensions); err != nil {
+				return fmt.Errorf("ensuring vector table: %w", err)
+			}
 		}
 
 		if allFlag {

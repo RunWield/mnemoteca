@@ -357,3 +357,46 @@ func TestInsertDocumentWithVector(t *testing.T) {
 		t.Errorf("expected to find inserted vector")
 	}
 }
+
+func TestUpdateDocument_UpdatesContentAndDeletesStaleVector(t *testing.T) {
+	database := testDBWithVectors(t, 4)
+	c, err := database.CreateCollection("docs")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	vec := []float32{1.0, 0.5, 0.25, 0.125}
+	oldMeta := `{"tags":["alpha"]}`
+	doc, err := database.InsertDocumentWithVector(c.ID, "oldterm content", &oldMeta, vec)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	newMeta := `{"tags":["beta"]}`
+	if err := database.UpdateDocument(doc.ID, c.ID, "newterm content", &newMeta); err != nil {
+		t.Fatalf("UpdateDocument() error = %v", err)
+	}
+	updated, err := database.GetDocumentByID(doc.ID)
+	if err != nil {
+		t.Fatalf("GetDocumentByID() error = %v", err)
+	}
+	if updated == nil || updated.Content != "newterm content" || updated.Metadata == nil || *updated.Metadata != newMeta {
+		t.Fatalf("unexpected updated document: %+v", updated)
+	}
+
+	results, err := database.SearchVectors(c.ID, vec, nil, 1)
+	if err != nil {
+		t.Fatalf("SearchVectors() error = %v", err)
+	}
+	if len(results) != 0 {
+		t.Fatalf("expected stale vector row to be deleted, got %+v", results)
+	}
+
+	ftsResults, err := database.SearchFTS(c.ID, "newterm", nil, 5)
+	if err != nil {
+		t.Fatalf("SearchFTS() error = %v", err)
+	}
+	if len(ftsResults) != 1 || ftsResults[0].ID != doc.ID {
+		t.Fatalf("expected FTS index to reflect updated content, got %+v", ftsResults)
+	}
+}

@@ -57,11 +57,17 @@ type ProgressFunc func(file string, written, total int64)
 // Status describes the current state of required files.
 type Status struct {
 	OnnxRuntimeInstalled bool
+	EmbeddingEnabled     bool
 	EmbeddingModelReady  bool
 	RerankerModelReady   bool
 	EmbeddingAutoInstall bool
 	RerankerAutoInstall  bool
 	RerankerEnabled      bool
+}
+
+// NeedsONNX reports whether any configured inference stage requires ONNX Runtime.
+func (s Status) NeedsONNX() bool {
+	return s.EmbeddingEnabled || s.RerankerEnabled
 }
 
 // Check returns the current setup status for the given data directory.
@@ -76,17 +82,18 @@ func Check(dataDir string, cfg *config.Config) Status {
 		s.OnnxRuntimeInstalled = true
 	}
 
-	s.EmbeddingAutoInstall = configuredModelIsDefault(dataDir, cfg.Embedding.ModelPath, EmbeddingModel)
-	s.RerankerAutoInstall = configuredModelIsDefault(dataDir, cfg.Reranker.ModelPath, RerankerModel)
+	s.EmbeddingEnabled = cfg.Embedding.Enabled
+	s.EmbeddingAutoInstall = cfg.Embedding.Enabled && configuredModelIsDefault(dataDir, cfg.Embedding.ModelPath, EmbeddingModel)
+	s.RerankerAutoInstall = cfg.Reranker.Enabled && configuredModelIsDefault(dataDir, cfg.Reranker.ModelPath, RerankerModel)
 	s.RerankerEnabled = cfg.Reranker.Enabled
-	s.EmbeddingModelReady = configuredEmbeddingReady(cfg)
+	s.EmbeddingModelReady = !cfg.Embedding.Enabled || configuredEmbeddingReady(cfg)
 	s.RerankerModelReady = !cfg.Reranker.Enabled || configuredRerankerReady(cfg)
 	return s
 }
 
 // Ready returns true if all required components are installed.
 func (s Status) Ready() bool {
-	return s.OnnxRuntimeInstalled && s.EmbeddingModelReady && s.RerankerModelReady
+	return (!s.NeedsONNX() || s.OnnxRuntimeInstalled) && s.EmbeddingModelReady && s.RerankerModelReady
 }
 
 // modelReady checks if all files for a model exist in the data directory.
@@ -156,19 +163,19 @@ func Run(ctx context.Context, dataDir string, cfg *config.Config, progress Progr
 	}
 	status := Check(dataDir, cfg)
 
-	if !status.OnnxRuntimeInstalled {
+	if status.NeedsONNX() && !status.OnnxRuntimeInstalled {
 		if err := installONNXRuntime(ctx, dataDir, progress); err != nil {
 			return fmt.Errorf("install ONNX Runtime: %w", err)
 		}
 	}
 
-	if !status.EmbeddingModelReady && status.EmbeddingAutoInstall {
+	if status.EmbeddingEnabled && !status.EmbeddingModelReady && status.EmbeddingAutoInstall {
 		if err := downloadModel(ctx, dataDir, EmbeddingModel, progress); err != nil {
 			return fmt.Errorf("download embedding model: %w", err)
 		}
 	}
 
-	if !status.RerankerModelReady && status.RerankerAutoInstall {
+	if status.RerankerEnabled && !status.RerankerModelReady && status.RerankerAutoInstall {
 		if err := downloadModel(ctx, dataDir, RerankerModel, progress); err != nil {
 			return fmt.Errorf("download reranker model: %w", err)
 		}
